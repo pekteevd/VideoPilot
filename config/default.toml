@@ -1,0 +1,6 @@
+[paths]
+database = "data/videopilot.sqlite3"
+log_file = "logs/videopilot.log"
+
+[diagnostics]
+command_timeout_seconds = 5
