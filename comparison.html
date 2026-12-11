@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoPilot Local AI Tools — Comparative Report (2026-12-11)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            margin: 0; padding: 20px; background: #f5f5f5; line-height: 1.5;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        h1 { color: #2c3e50; margin-bottom: 8px; font-size: 1.8rem; }
+        h2 { color: #34495e; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 32px; font-size: 1.4rem; }
+        h3 { color: #2c3e50; margin-top: 24px; font-size: 1.1rem; }
+        .meta { color: #7f8c8d; margin-bottom: 24px; font-size: 0.9rem; }
+        .meta code { background: #ecf0f1; padding: 2px 6px; border-radius: 3px; }
+        
+        /* Status badges */
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-error { background: #f8d7da; color: #721c24; }
+        .badge-blocked { background: #e2e3e5; color: #383d41; }
+        .badge-experimental { background: #d6d8db; color: #383d41; }
+        .badge-deferred { background: #f8d7da; color: #721c24; }
+        .badge-fixed { background: #d4edda; color: #155724; }
+        
+        /* Cards */
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 20px; overflow: hidden; }
+        .card-header { padding: 16px 20px; background: #f8f9fa; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .card-title { font-weight: 600; color: #2c3e50; font-size: 1.1rem; }
+        .card-content { padding: 20px; }
+        
+        /* Tables */
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; color: #2c3e50; position: sticky; top: 0; }
+        tr:hover { background: #fafafa; }
+        td.code { font-family: 'Consolas', 'Monospace'; font-size: 0.8rem; background: #f8f9fa; }
+        
+        /* Stats grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 16px 0; }
+        .stat-card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; color: #2c3e50; }
+        .stat-label { font-size: 0.75rem; color: #7f8c8d; margin-top: 4px; }
+        
+        /* Section tabs */
+        .section-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 2px solid #e9ecef; padding-bottom: 4px; }
+        .section-tab { padding: 10px 18px; background: #e9ecef; border: none; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 500; font-size: 0.9rem; transition: all 0.2s; }
+        .section-tab:hover { background: #dee2e6; }
+        .section-tab.active { background: white; box-shadow: 0 -2px 4px rgba(0,0,0,0.1); border-bottom: 2px solid #3498db; margin-bottom: -2px; }
+        
+        .section-panel { display: none; }
+        .section-panel.active { display: block; animation: fadeIn 0.2s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+        
+        /* Expandable details */
+        .details-toggle { cursor: pointer; color: #3498db; font-size: 0.85rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; }
+        .details-toggle:hover { text-decoration: underline; }
+        .details-content { display: none; margin-top: 12px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 0.85rem; }
+        .details-content.open { display: block; }
+        .details-content pre { background: #2c3e50; color: #ecf0f1; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 0.75rem; max-height: 300px; }
+        
+        /* Charts */
+        .chart-container { display: flex; flex-wrap: wrap; gap: 20px; margin: 16px 0; }
+        .chart-bar { flex: 1; min-width: 200px; }
+        .bar-group { margin-bottom: 16px; }
+        .bar-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
+        .bar-track { height: 28px; background: #ecf0f1; border-radius: 4px; overflow: hidden; position: relative; }
+        .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; color: white; font-weight: 500; font-size: 0.75rem; white-space: nowrap; transition: width 0.5s ease; }
+        .bar-fill.ram { background: linear-gradient(90deg, #3498db, #2980b9); }
+        .bar-fill.time { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        .bar-fill.speed { background: linear-gradient(90deg, #27ae60, #219a52); }
+        
+        /* Legend */
+        .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; font-size: 0.8rem; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+        
+        /* Mobile */
+        @media (max-width: 900px) {
+            .container { padding: 0 10px; }
+            th, td { padding: 8px; font-size: 0.8rem; }
+            .card-content { padding: 14px; }
+            .section-tab { padding: 8px 12px; font-size: 0.8rem; }
+        }
+        
+        .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 16px; margin: 16px 0; border-radius: 0 6px 6px 0; font-size: 0.85rem; }
+        .note-fixed { background: #d4edda; border-left-color: #28a745; }
+        .note-blocked { background: #f8d7da; border-left-color: #dc3545; }
+        
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; background: #ecf0f1; color: #2c3e50; margin: 2px; }
+        .pill-primary { background: #3498db; color: white; }
+        .pill-candidate { background: #f39c12; color: white; }
+        .pill-integrated { background: #27ae60; color: white; }
+        
+        .quality-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        .quality-card { background: #f8f9fa; border-radius: 6px; padding: 16px; }
+        .quality-card h4 { margin: 0 0 10px; font-size: 0.9rem; color: #2c3e50; }
+        .quality-card ul { margin: 0; padding-left: 18px; font-size: 0.8rem; }
+        .quality-card li { margin: 4px 0; }
+        
+        /* Direction headers */
+        .direction-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .direction-icon { font-size: 1.5rem; }
+        
+        /* Footer */
+        .report-footer { margin-top: 40px; padding: 20px; background: #2c3e50; color: #ecf0f1; border-radius: 8px; text-align: center; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>VideoPilot Local AI Tools — Comparative Report</h1>
+        <div class="meta">
+            Experiment: <code>model-comparison-2026-12-11</code> | Date: 2026-12-11 | 
+            Hardware: Ryzen 5 5625U, 8 GB RAM, Integrated Radeon, Windows 11 | 
+            Python: 3.15.2 / 3.11 (ONNX)
+        </div>
+        
+        <!-- Summary Dashboard -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📊 Summary Dashboard — All Directions</span>
+            </div>
+            <div class="card-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">4</div>
+                        <div class="stat-label">Vision Models Tested</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">8</div>
+                        <div class="stat-label">ASR Tools Tested</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">6</div>
+                        <div class="stat-label">Sound Event Methods</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">1</div>
+                        <div class="stat-label">Translation Model</div>
+                    </div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item"><span class="legend-color" style="background:#27ae60;"></span> Working / Integrated</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#f39c12;"></span> Experimental / Candidate</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> Blocked / Not Viable</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#3498db;"></span> Primary / Fixed Decision</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#95a5a6;"></span> Deferred</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Section Tabs -->
+        <div class="section-tabs">
+            <button class="section-tab active" data-section="vision">🖼️ Vision</button>
+            <button class="section-tab" data-section="asr">🎤 ASR</button>
+            <button class="section-tab" data-section="sound">🔊 Sound Events</button>
+            <button class="section-tab" data-section="translation">🌐 Translation</button>
+            <button class="section-tab" data-section="decisions">✅ Decisions</button>
+        </div>
+        
+        <!-- ==================== VISION SECTION ==================== -->
+        <div class="section-panel active" id="vision">
+            <div class="direction-header">
+                <span class="direction-icon">🖼️</span>
+                <div>
+                    <h2>Vision Models Comparison</h2>
+                    <div style="color:#7f8c8d; font-size:0.9rem;">Test: 2 videos, 52 frames total (10s interval), unified English prompt from visual_test_0790.py</div>
+                </div>
+            </div>
+            
+            <div class="note note-fixed">
+                <strong>Pre-approved Decision:</strong> <span class="badge badge-fixed">Moondream 1.8B = Primary</span> <span class="badge badge-success">SmolVLM2 500M = Alternative</span> — Qwen3-VL 2B & Florence-2 Base <span class="badge badge-blocked">BLOCKED on 8 GB RAM</span>. No re-selection.
+            </div>
+            
+            <!-- Video Selection for Frame Comparison -->
+            <div class="video-tabs">
+                <button class="video-tab active" data-video="test_video_2">test video 2.mp4 (36 frames, 358s)</button>
+                <button class="video-tab" data-video="HDV_1218">HDV_1218.MP4 (16 frames, 164s)</button>
+            </div>
+            
+            <!-- Stats Summary -->
+            <div class="stats-summary" id="vision-stats-summary">
+                <h3 style="margin-top: 0;">Model Statistics (Current Video)</h3>
+                <div class="stats-grid" id="vision-stats-grid"></div>
+            </div>
+            
+            <!-- Frame Navigation -->
+            <div class="frame-nav">
+                <div class="frame-info" id="vision-frame-info">Frame 1 of 36</div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" id="vision-prev-btn" onclick="visionNavigateFrame(-1)">◀ Previous</button>
+                    <button class="nav-btn" id="vision-next-btn" onclick="visionNavigateFrame(1)">Next ▶</button>
+                </div>
+                <div class="frame-selector">
+                    <select id="vision-frame-select" onchange="visionJumpToFrame(this.value)"></select>
+                </div>
+            </div>
+            
+            <!-- Comparison Grid -->
+            <div class="comparison-grid" id="vision-comparison-grid"></div>
+            
+            <!-- Summary Tables -->
+            <h3>Comparative Summary Table</h3>
+            <div class="table-wrapper">
+                <table id="vision-summary-table">
+                    <thead>
+                        <tr>
+                            <th>Tool</th><th>Version</th><th>Backend</th><th>Model</th><th>Test Material</th>
+                            <th>Quality</th><th>Speed</th><th>RAM</th><th>Stability</th>
+                            <th>Constraints</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            
+            <!-- Qualitative Assessment -->
+            <h3>Qualitative Assessment (from legacy-vision-retest-2026-12-11)</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🎯 People Detection</h4>
+                    <ul>
+                        <li><strong>Moondream:</strong> Consistent, clothing/actions, sometimes generic "movie scene"</li>
+                        <li><strong>SmolVLM2:</strong> Stronger detail, but <em>strong "pointing at" bias</em> (nearly every frame)</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🏙️ Landscape & Signs</h4>
+                    <ul>
+                        <li><strong>Moondream:</strong> "Lady Dragon Shoes" verified, fewer hallucinations</li>
+                        <li><strong>SmolVLM2:</strong> Reads more text, but hallucinates: "the city of the dead", "The Diner"</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>📦 Objects</h4>
+                    <ul>
+                        <li><strong>Moondream:</strong> Car, phone, key, rose, paper, shoe, gun, vases, mirror, clock</li>
+                        <li><strong>SmolVLM2:</strong> More varied (cooking utensils, fire pit, clothing), some hallucinations</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>⚠️ Hallucination Rate</h4>
+                    <ul>
+                        <li><strong>Moondream:</strong> Low</li>
+                        <li><strong>SmolVLM2:</strong> Moderate (sign text, "tattoo on face", "gun", "red dress")</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Language Modes -->
+            <h3>Language Modes A/B/C (ai-model-selection unified prompt)</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Model</th><th>A: Direct RU</th><th>B: Direct EN</th><th>C: EN→RU (qwen3:1.7b)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Moondream 1.8B</td>
+                            <td>Generated 4/4 (2 degenerate reps)</td>
+                            <td>Empty on 3/4 frames</td>
+                            <td>Only for non-empty B (API broken)</td>
+                        </tr>
+                        <tr>
+                            <td>Qwen3-VL 2B</td>
+                            <td>2/4 gen, 2/4 empty (168-829s)</td>
+                            <td>3/4 gen, 1/4 empty (45-519s)</td>
+                            <td>Works where B exists</td>
+                        </tr>
+                        <tr>
+                            <td>SmolVLM2 500M</td>
+                            <td>4/4 (32-647 chars)</td>
+                            <td>4/4 short captions (28-96 chars)</td>
+                            <td>Translations available</td>
+                        </tr>
+                        <tr>
+                            <td>Florence-2 Base</td>
+                            <td colspan="3" style="color:#6c757d;">BLOCKED — no torch/transformers, RAM 888 MB</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- ==================== ASR SECTION ==================== -->
+        <div class="section-panel" id="asr">
+            <div class="direction-header">
+                <span class="direction-icon">🎤</span>
+                <div>
+                    <h2>ASR (Speech Recognition) Comparison</h2>
+                    <div style="color:#7f8c8d; font-size:0.9rem;">Test audio: test_video_2.wav (358s, RU speech+music), HDV_1218.wav (164s, music), Whisper Base ggml-base.bin (147 MB)</div>
+                </div>
+            </div>
+            
+            <div class="note note-fixed">
+                <strong>Pre-approved Decision:</strong> <span class="badge badge-fixed">FFmpeg Whisper Base = Integrated Primary</span>. Multi-engine append-only architecture fixed in <code>docs/MULTI_ENGINE_ASR_ARCHITECTURE.md</code> (migration 014, <code>asr_service.py</code>). <strong>No re-selection of primary ASR.</strong> Other tools are candidates for the engine registry.
+            </div>
+            
+            <h3>Comparative Table</h3>
+            <div class="table-wrapper">
+                <table id="asr-table">
+                    <thead>
+                        <tr>
+                            <th>Tool</th><th>Version</th><th>Backend</th><th>Model</th><th>Test Material</th>
+                            <th>Quality Notes</th><th>Speed</th><th>RAM</th><th>Stability</th>
+                            <th>Constraints</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            
+            <!-- Charts -->
+            <h3>Performance Visualization</h3>
+            <div class="chart-container">
+                <div class="chart-bar">
+                    <h4>Processing Speed (realtime factor)</h4>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>FFmpeg Whisper</span><span>13.0x</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 87%;">13.0x</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>whisper.cpp CLI</span><span>8.1x</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 54%;">8.1x</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>faster-whisper</span><span>6.0x</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 40%;">6.0x</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>GigaAM RNNT (est)</span><span>25x</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 100%;">25x</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>GigaAM CTC INT8</span><span>~17.6x (30s/1.7s)</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 100%;">17.6x</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>T-One CTC</span><span>~8.8x (30s/3.4s)</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 59%;">8.8x</div></div>
+                    </div>
+                </div>
+                <div class="chart-bar">
+                    <h4>Peak RAM Usage</h4>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>FFmpeg Whisper</span><span>~453 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 44%;">453 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>whisper.cpp</span><span>~147 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 14%;">147 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>faster-whisper</span><span>~500 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 48%;">500 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>GigaAM RNNT</span><span>1032 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 100%;">1032 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>GigaAM CTC INT8</span><span>409 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 39%;">409 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>T-One CTC</span><span>489 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 47%;">489 MB</div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- GigaAM RNNT Details -->
+            <h3>GigaAM v3 RNNT ONNX — Current State</h3>
+            <div class="details-toggle" onclick="toggleDetails(this)">▶ GigaAM RNNT ONNX Components Detail</div>
+            <div class="details-content">
+                <table>
+                    <thead><tr><th>Component</th><th>File</th><th>Size</th><th>Input / Output</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td>Encoder</td><td>v3_e2e_rnnt_encoder.onnx</td><td>885 MB</td><td>mel spec [1, 64, T] → encoded [1, 768, T']</td>
+                            <td><span class="badge badge-success">Loads & Runs</span> (0.91s / 1s audio)</td>
+                        </tr>
+                        <tr>
+                            <td>Decoder</td><td>v3_e2e_rnnt_decoder.onnx</td><td>4.6 MB</td><td>token [1,1], h/c [1,1,320] → dec [1,320,1], h, c</td>
+                            <td><span class="badge badge-success">Loads</span></td>
+                        </tr>
+                        <tr>
+                            <td>Joint</td><td>v3_e2e_rnnt_joint.onnx</td><td>2.7 MB</td><td>enc [1,768,1] + dec [1,320,1] → logits [1,1025,1]</td>
+                            <td><span class="badge badge-success">Loads</span></td>
+                        </tr>
+                        <tr>
+                            <td>Vocab</td><td>v3_e2e_rnnt_vocab.txt</td><td>27 KB</td><td>1025 tokens</td>
+                            <td><span class="badge badge-success">Loads</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="note note-blocked" style="margin-top:12px;">
+                    <strong>Status:</strong> All three ONNX components load and run individually in <code>venv_onnx</code> (Python 3.11). 
+                    <strong>Full RNNT decoding loop (iterative token generation with beam search/greedy) is NOT implemented.</strong> 
+                    Encoder test: 1s audio → mel spectrogram (64 mels) → encoded (1, 768, 26) in 0.91s.
+                </div>
+            </div>
+            
+            <!-- ASR Architecture Decisions -->
+            <h3>Fixed Architecture Decisions (MULTI_ENGINE_ASR_ARCHITECTURE.md)</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🔄 Append-Only Runs</h4>
+                    <ul>
+                        <li>Each engine run → new <code>transcription_runs</code> row</li>
+                        <li>Never deletes previous results</li>
+                        <li>Repeat = new independent run</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🎯 Primary Selection</h4>
+                    <ul>
+                        <li>User chooses primary run per media fingerprint</li>
+                        <li>Stored in <code>transcript_primary_selections</code></li>
+                        <li>History append-only, rollback = new choice</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>⚖️ Compare/Merge/Replace</h4>
+                    <ul>
+                        <li>Time-aligned segment comparison</li>
+                        <li>Manual conflict resolution</li>
+                        <li>Materialized merge runs with provenance</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🔒 Sequential Execution</h4>
+                    <ul>
+                        <li>One ASR engine at a time (8 GB RAM)</li>
+                        <li>Subprocess engines unload naturally</li>
+                        <li>In-process adapter must free model</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ==================== SOUND EVENTS SECTION ==================== -->
+        <div class="section-panel" id="sound">
+            <div class="direction-header">
+                <span class="direction-icon">🔊</span>
+                <div>
+                    <h2>Sound Events Classification</h2>
+                    <div style="color:#7f8c8d; font-size:0.9rem;">Three distinct categories — do not mix: ML Classification, ASR Sound Tags, Audio Metrics</div>
+                </div>
+            </div>
+            
+            <div class="note note-fixed">
+                <strong>Pre-approved Decision:</strong> Sound Event Detection is <strong>mandatory independent function</strong> (Task 5 Direction B) — not reducible to ASR transcript. 
+                <span class="badge badge-success">AST AudioSet (527 classes)</span> and <span class="badge badge-success">YAMNet ONNX (521 classes)</span> are working CPU implementations.
+            </div>
+            
+            <!-- Category Legend -->
+            <div class="legend" style="margin-bottom: 20px;">
+                <div class="legend-item"><span class="legend-color" style="background:#3498db;"></span> ML Classification (full ontology)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> ASR Sound Tags (Whisper tokens)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#27ae60;"></span> Audio Metrics (technical signal)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#95a5a6;"></span> Blocked / Not Available</div>
+            </div>
+            
+            <h3>Comparative Table</h3>
+            <div class="table-wrapper">
+                <table id="sound-table">
+                    <thead>
+                        <tr>
+                            <th>Tool</th><th>Version</th><th>Backend</th><th>Model</th><th>Test Material</th>
+                            <th>Output Type</th><th>Quality / Detections</th><th>Speed</th><th>RAM</th>
+                            <th>Category</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            
+            <!-- AST AudioSet Details -->
+            <h3>AST AudioSet Detailed Results (10s chunks, test_video_2 358s)</h3>
+            <div class="details-toggle" onclick="toggleDetails(this)">▶ AST AudioSet Time-Series Detections</div>
+            <div class="details-content">
+                <table>
+                    <thead><tr><th>Time Range</th><th>Top Detections (confidence)</th></tr></thead>
+                    <tbody>
+                        <tr><td>0–130s</td><td>Speech (0.5–0.85), Female/Male speech, Narration, Conversation</td></tr>
+                        <tr><td>130–160s</td><td>Music (0.38–0.62) + Speech overlap</td></tr>
+                        <tr><td>170–200s</td><td>Singing/Gospel/Christian music (0.45–0.56)</td></tr>
+                        <tr><td>200–210s</td><td>Train/Rail transport (0.16–0.25)</td></tr>
+                        <tr><td>220–250s</td><td>Siren/Police car/Emergency vehicle (0.15–0.26)</td></tr>
+                        <tr><td>250–350s</td><td>Music dominant (0.7–0.84) + footsteps, ambient, animal sounds</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- FFmpeg Audio Metrics -->
+            <h3>FFmpeg Audio Analysis (Technical Metrics)</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Metric</th><th>test_video_2</th><th>HDV_1218</th></tr></thead>
+                    <tbody>
+                        <tr><td>Peak Level</td><td>-34.45 dB</td><td>-14.41 dB</td></tr>
+                        <tr><td>RMS Level</td><td>-42.22 dB</td><td>-21.16 dB</td></tr>
+                        <tr><td>Integrated Loudness</td><td>-39.6 LUFS</td><td>-27.8 LUFS</td></tr>
+                        <tr><td>Loudness Range (LRA)</td><td>14.1 LU</td><td>16.0 LU</td></tr>
+                        <tr><td>Silence Segments</td><td>80+ detected</td><td>None</td></tr>
+                        <tr><td>Mean Volume</td><td>-39.5 dB</td><td>-27.4 dB</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Whisper Sound Tags -->
+            <h3>Whisper Sound Tags (ASR Byproducts)</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Video</th><th>Tags Detected</th></tr></thead>
+                    <tbody>
+                        <tr><td>test_video_2</td><td><code>[звук в тюрьме]</code>, <code>[музыка]</code> (multiple), <code>[поют]</code></td></tr>
+                        <tr><td>HDV_1218</td><td><code>[музыка]</code> (6 segments)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Performance Charts -->
+            <h3>Performance Visualization</h3>
+            <div class="chart-container">
+                <div class="chart-bar">
+                    <h4>Processing Speed</h4>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>YAMNet ONNX</span><span>0.1s / 30s</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 100%;">300x realtime</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>AST AudioSet</span><span>56s / 358s</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 19%;">6.4x realtime</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>FFmpeg Metrics</span><span>&lt;1s</span></div>
+                        <div class="bar-track"><div class="bar-fill speed" style="width: 100%;">Instant</div></div>
+                    </div>
+                </div>
+                <div class="chart-bar">
+                    <h4>RAM Usage</h4>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>YAMNet ONNX</span><span>163 MB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 11%;">163 MB</div></div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar-label"><span>AST AudioSet</span><span>~1.5 GB</span></div>
+                        <div class="bar-track"><div class="bar-fill ram" style="width: 100%;">1.5 GB</div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Blocked Methods -->
+            <h3>Blocked / Not Available</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🚫 VGGish</h4>
+                    <ul><li>No pipeline in torchaudio 2.11</li></ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🚫 PANNs / AST (torch)</h4>
+                    <ul><li>Needs PyTorch; RAM 888 MB free insufficient</li></ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🚫 CLAP-caption</h4>
+                    <ul><li>Needs torch/transformers; no connected caption model</li></ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ==================== TRANSLATION SECTION ==================== -->
+        <div class="section-panel" id="translation">
+            <div class="direction-header">
+                <span class="direction-icon">🌐</span>
+                <div>
+                    <h2>Translation Model</h2>
+                    <div style="color:#7f8c8d; font-size:0.9rem;">Mode C in Vision experiments: English → Russian via local qwen3:1.7b</div>
+                </div>
+            </div>
+            
+            <div class="note" style="background:#f8d7da; border-left-color:#dc3545;">
+                <strong>Status:</strong> <span class="badge badge-deferred">DEFERRED</span> — Technical limitation, not model quality issue.
+                <ul style="margin:8px 0 0 18px;">
+                    <li>CLI works: <code>ollama run qwen3:1.7b</code> returns Russian translation + thinking trace</li>
+                    <li>API broken: <code>/api/generate</code> returns empty response</li>
+                    <li>Verified in legacy-vision-retest (Mode C translation blocked)</li>
+                    <li>Fix: CLI wrapper or Ollama API fix — separate task</li>
+                </ul>
+            </div>
+            
+            <h3>Comparative Table</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Tool</th><th>Version</th><th>Backend</th><th>Model</th><th>Interface</th><th>Status</th><th>Notes</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>qwen3:1.7b</td><td>—</td><td>Ollama</td><td>1.4 GB</td>
+                            <td>CLI: ✅ Works / API: ❌ Empty</td>
+                            <td><span class="badge badge-deferred">DEFERRED</span></td>
+                            <td>Returns RU + thinking trace via CLI; <code>/api/generate</code> empty</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- ==================== DECISIONS SECTION ==================== -->
+        <div class="section-panel" id="decisions">
+            <div class="direction-header">
+                <span class="direction-icon">✅</span>
+                <div>
+                    <h2>Pre-Approved Decisions for VideoPilot (Fixed)</h2>
+                    <div style="color:#7f8c8d; font-size:0.9rem;">These decisions are finalized and not subject to re-selection. Documented in Stage7_RUS_Development_Plan.md §12.</div>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Direction</th><th>Decision</th><th>Source</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Vision</td>
+                            <td>Moondream 1.8B = Primary; SmolVLM2 500M = Alternative (speed/detail, post-filter for pointing bias). Qwen3-VL 2B & Florence-2 = BLOCKED on 8 GB RAM.</td>
+                            <td>Stage 7 Plan Task 3, ai-model-selection, legacy-vision-retest</td>
+                            <td><span class="badge badge-fixed">FIXED</span></td>
+                        </tr>
+                        <tr>
+                            <td>ASR</td>
+                            <td>FFmpeg Whisper Base = Integrated Primary. Multi-engine append-only architecture specified (migration 014, asr_service.py partial). whisper.cpp, faster-whisper, GigaAM ONNX = candidates for engine registry.</td>
+                            <td>Stage 7 Plan Task 5, MULTI_ENGINE_ASR_ARCHITECTURE.md</td>
+                            <td><span class="badge badge-fixed">FIXED</span></td>
+                        </tr>
+                        <tr>
+                            <td>ASR (GigaAM)</td>
+                            <td>GigaAM v3 RNNT ONNX: encoder/decoder/joint work individually; <strong>full RNNT decoding loop NOT implemented</strong> (beam search/greedy token generation needed).</td>
+                            <td>model-setup-2026-12-11, ai-model-selection</td>
+                            <td><span class="badge badge-experimental">EXPERIMENTAL</span></td>
+                        </tr>
+                        <tr>
+                            <td>Sound Events</td>
+                            <td>Mandatory independent function (Task 5 Direction B). Working: AST AudioSet (527 classes), YAMNet ONNX (521 classes). FFmpeg metrics + Whisper tags = supplementary.</td>
+                            <td>Stage 7 Plan Task 5</td>
+                            <td><span class="badge badge-fixed">FIXED</span></td>
+                        </tr>
+                        <tr>
+                            <td>Translation</td>
+                            <td>qwen3:1.7b CLI works, API empty → deferred to separate task.</td>
+                            <td>legacy-vision-retest, model-setup</td>
+                            <td><span class="badge badge-deferred">DEFERRED</span></td>
+                        </tr>
+                        <tr>
+                            <td>Hardware</td>
+                            <td>8 GB RAM → strictly sequential heavy models; no parallel loading.</td>
+                            <td>Stage 7 Plan §7, MULTI_ENGINE_ASR_ARCHITECTURE.md §3.2</td>
+                            <td><span class="badge badge-fixed">FIXED</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <h3>Integration Path (Per Architecture Docs)</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🖼️ Vision</h4>
+                    <ul>
+                        <li>Moondream 1.8B via existing Ollama adapter</li>
+                        <li>SmolVLM2 via llama.cpp adapter (new)</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🎤 ASR</h4>
+                    <ul>
+                        <li>Multi-engine service (<code>asr_service.py</code>)</li>
+                        <li>FFmpeg Whisper stays primary</li>
+                        <li>whisper.cpp / faster-whisper / GigaAM as additional engines</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🔊 Sound Events</h4>
+                    <ul>
+                        <li>Independent detector service (AST or YAMNet ONNX)</li>
+                        <li>Results stored separately from ASR</li>
+                        <li>Merged in common context (Task 6)</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🌐 Translation</h4>
+                    <ul>
+                        <li>CLI wrapper for qwen3:1.7b or fix Ollama API</li>
+                        <li>Separate from Vision pipeline (Mode C)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <h3>Experimental / Requires Integration Work</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🔧 GigaAM RNNT ONNX</h4>
+                    <ul>
+                        <li>Encoder/decoder/joint load & run</li>
+                        <li>Full iterative decoding loop missing</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🔧 GigaAM CTC Variants</h4>
+                    <ul>
+                        <li>CTC INT8, e2e CTC INT8 via onnx-asr</li>
+                        <li>Fast (~1.7s/30s), low RAM (~410 MB)</li>
+                        <li>False text on music</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🔧 T-One CTC</h4>
+                    <ul>
+                        <li>8 kHz input, minimal music false positives</li>
+                        <li>Via onnx-asr, 3.4s/30s</li>
+                    </ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🔧 qwen3:1.7b Translation</h4>
+                    <ul>
+                        <li>Works via CLI only</li>
+                        <li>API returns empty response</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <h3>Blocked on Current Hardware (8 GB RAM, No GPU)</h3>
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>🚫 Qwen3-VL 2B</h4>
+                    <ul><li>Swap thrashing (45–829s/frame)</li><li>2/4 empty Russian responses</li></ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🚫 Florence-2 Base</h4>
+                    <ul><li>Missing 3 embedding weights in HF checkpoint</li><li>Needs PyTorch + trust_remote_code + more RAM</li></ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🚫 llama3.2-vision:11b</h4>
+                    <ul><li>Weights > RAM (7.8 GB > 7.6 GB available)</li></ul>
+                </div>
+                <div class="quality-card">
+                    <h4>🚫 PANNs / AST (torch) / CLAP</h4>
+                    <ul><li>Need PyTorch/transformers</li><li>Insufficient free RAM (888 MB)</li></ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="report-footer">
+            Report generated 2026-12-11 based on completed isolated experiments.<br>
+            No VideoPilot code, DB, settings, or model defaults were modified. All experiments preserved in <code>experiments/</code>.<br>
+            Sources: <code>model-setup-2026-12-11</code>, <code>audio-retest-2026-12-11</code>, <code>legacy-vision-retest-2026-12-11</code>, <code>ai-model-selection</code>, <code>docs/MULTI_ENGINE_ASR_ARCHITECTURE.md</code>, <code>Stage7_RUS_Development_Plan.md</code>
+        </div>
+    </div>
+
+    <script>
+        // ============ EMBEDDED DATA ============
+        
+        // Vision frame data (from legacy-vision-retest-2026-12-11)
+        const VISION_RESULTS = {
+            "test_video_2": {
+                "moondream": [
+                    {"status":"success","description":"A black car is parked on the side of the street.","elapsed_sec":22.09,"eval_count":14,"frame":"frame_0001.jpg","timestamp_sec":0.0,"frame_index":1},
+                    {"status":"success","description":"A person is shown in a car window.","elapsed_sec":11.98,"eval_count":11,"frame":"frame_0002.jpg","timestamp_sec":10.0,"frame_index":2},
+                    {"status":"success","description":"A scene of a play with a man in a suit and a woman in a dress.","elapsed_sec":12.70,"eval_count":20,"frame":"frame_0003.jpg","timestamp_sec":20.0,"frame_index":3},
+                    {"status":"success","description":"A man is shown in a movie scene.","elapsed_sec":12.08,"eval_count":11,"frame":"frame_0004.jpg","timestamp_sec":30.0,"frame_index":4},
+                    {"status":"success","description":"A woman with white hair and a white shirt.","elapsed_sec":12.94,"eval_count":12,"frame":"frame_0005.jpg","timestamp_sec":40.0,"frame_index":5},
+                    {"status":"success","description":"A man is shown in a movie scene.","elapsed_sec":12.10,"eval_count":11,"frame":"frame_0006.jpg","timestamp_sec":50.0,"frame_index":6},
+                    {"status":"success","description":"A woman with a grey hair bow and a man with a blue shirt.","elapsed_sec":12.51,"eval_count":17,"frame":"frame_0007.jpg","timestamp_sec":60.0,"frame_index":7},
+                    {"status":"success","description":"A man and a woman are standing in front of a building.","elapsed_sec":12.34,"eval_count":15,"frame":"frame_0008.jpg","timestamp_sec":70.0,"frame_index":8},
+                    {"status":"success","description":"A man is walking in front of a store with a sign that says Lady Dragon Shoes.","elapsed_sec":12.97,"eval_count":20,"frame":"frame_0009.jpg","timestamp_sec":80.0,"frame_index":9},
+                    {"status":"success","description":"A man in a blue shirt standing in front of a store window.","elapsed_sec":12.65,"eval_count":16,"frame":"frame_0010.jpg","timestamp_sec":90.0,"frame_index":10},
+                    {"status":"success","description":"A man talking on a cell phone.","elapsed_sec":12.14,"eval_count":10,"frame":"frame_0011.jpg","timestamp_sec":100.0,"frame_index":11},
+                    {"status":"success","description":"A man standing in front of a window.","elapsed_sec":12.04,"eval_count":11,"frame":"frame_0012.jpg","timestamp_sec":110.0,"frame_index":12},
+                    {"status":"success","description":"A man sitting in front of a wall with a clock and a shelf with shoes.","elapsed_sec":12.49,"eval_count":19,"frame":"frame_0013.jpg","timestamp_sec":120.0,"frame_index":13},
+                    {"status":"success","description":"A person holding a key in their hand.","elapsed_sec":12.45,"eval_count":11,"frame":"frame_0014.jpg","timestamp_sec":130.0,"frame_index":14},
+                    {"status":"success","description":"A person holding a white envelope with a red rose in it.","elapsed_sec":12.40,"eval_count":15,"frame":"frame_0015.jpg","timestamp_sec":140.0,"frame_index":15},
+                    {"status":"success","description":"A person holding a piece of paper.","elapsed_sec":12.90,"eval_count":10,"frame":"frame_0016.jpg","timestamp_sec":150.0,"frame_index":16},
+                    {"status":"success","description":"A man is shown in a movie scene.","elapsed_sec":12.32,"eval_count":11,"frame":"frame_0017.jpg","timestamp_sec":160.0,"frame_index":17},
+                    {"status":"success","description":"A man in a red coat is standing in front of a building.","elapsed_sec":13.71,"eval_count":16,"frame":"frame_0018.jpg","timestamp_sec":170.0,"frame_index":18},
+                    {"status":"success","description":"A man is standing in front of a building.","elapsed_sec":12.50,"eval_count":12,"frame":"frame_0019.jpg","timestamp_sec":180.0,"frame_index":19},
+                    {"status":"success","description":"A person is pointing at the water.","elapsed_sec":12.05,"eval_count":10,"frame":"frame_0020.jpg","timestamp_sec":190.0,"frame_index":20},
+                    {"status":"success","description":"A man is pointing at a sign in front of a building.","elapsed_sec":13.59,"eval_count":15,"frame":"frame_0021.jpg","timestamp_sec":200.0,"frame_index":21},
+                    {"status":"success","description":"A street scene with a street light and a sign with a red circle and a yellow circle.","elapsed_sec":14.38,"eval_count":21,"frame":"frame_0022.jpg","timestamp_sec":210.0,"frame_index":22},
+                    {"status":"success","description":"A black and white image of a person in a doorway.","elapsed_sec":17.87,"eval_count":14,"frame":"frame_0023.jpg","timestamp_sec":220.0,"frame_index":23},
+                    {"status":"success","description":"A mirror on a wall with a person in the background.","elapsed_sec":16.39,"eval_count":14,"frame":"frame_0024.jpg","timestamp_sec":230.0,"frame_index":24},
+                    {"status":"success","description":"A hallway with a window and a lamp.","elapsed_sec":14.21,"eval_count":11,"frame":"frame_0025.jpg","timestamp_sec":240.0,"frame_index":25},
+                    {"status":"success","description":"Urn on a table with a note on it.","elapsed_sec":12.58,"eval_count":11,"frame":"frame_0026.jpg","timestamp_sec":250.0,"frame_index":26},
+                    {"status":"success","description":"A man is shown looking down.","elapsed_sec":12.36,"eval_count":9,"frame":"frame_0027.jpg","timestamp_sec":260.0,"frame_index":27},
+                    {"status":"success","description":"A scene of a dark room with a man standing in the doorway.","elapsed_sec":13.03,"eval_count":16,"frame":"frame_0028.jpg","timestamp_sec":270.0,"frame_index":28},
+                    {"status":"success","description":"A scene of a room with a red wall and a white door.","elapsed_sec":13.02,"eval_count":16,"frame":"frame_0029.jpg","timestamp_sec":280.0,"frame_index":29},
+                    {"status":"success","description":"A person holding a red object in front of a person.","elapsed_sec":12.84,"eval_count":14,"frame":"frame_0030.jpg","timestamp_sec":290.0,"frame_index":30},
+                    {"status":"success","description":"A person is holding a shoe with a red sole.","elapsed_sec":12.98,"eval_count":13,"frame":"frame_0031.jpg","timestamp_sec":300.0,"frame_index":31},
+                    {"status":"success","description":"A woman in a red coat holding a gun.","elapsed_sec":12.51,"eval_count":12,"frame":"frame_0032.jpg","timestamp_sec":310.0,"frame_index":32},
+                    {"status":"success","description":"A person in a long coat standing in a bedroom.","elapsed_sec":12.83,"eval_count":13,"frame":"frame_0033.jpg","timestamp_sec":320.0,"frame_index":33},
+                    {"status":"success","description":"A scene of a bedroom with a person in a blue shirt standing in front of a bed.","elapsed_sec":13.51,"eval_count":21,"frame":"frame_0034.jpg","timestamp_sec":330.0,"frame_index":34},
+                    {"status":"success","description":"A person is shown peeking out from behind a window.","elapsed_sec":12.89,"eval_count":14,"frame":"frame_0035.jpg","timestamp_sec":340.0,"frame_index":35},
+                    {"status":"success","description":"A group of glass vases on a shelf.","elapsed_sec":12.43,"eval_count":12,"frame":"frame_0036.jpg","timestamp_sec":350.0,"frame_index":36}
+                ],
+                "smolvlm2": [
+                    {"status":"success","description":"A person is pointing at a rock in a dark area.","elapsed_sec":4.41,"frame":"frame_0001.jpg","timestamp_sec":0.0,"frame_index":1},
+                    {"status":"success","description":"A man is driving a car in a parking lot, pointing at something on the road.","elapsed_sec":4.57,"frame":"frame_0002.jpg","timestamp_sec":10.0,"frame_index":2},
+                    {"status":"success","description":"a person is pointing at a piece of paper on the ground.","elapsed_sec":4.40,"frame":"frame_0003.jpg","timestamp_sec":20.0,"frame_index":3},
+                    {"status":"success","description":"A man is speaking into a microphone in a dimly lit room.","elapsed_sec":4.60,"frame":"frame_0004.jpg","timestamp_sec":30.0,"frame_index":4},
+                    {"status":"success","description":"two people are standing close together in a dimly lit room, one of them has a tattoo on their face.","elapsed_sec":4.71,"frame":"frame_0005.jpg","timestamp_sec":40.0,"frame_index":5},
+                    {"status":"success","description":"a man is pointing at a car in a dark room.","elapsed_sec":4.56,"frame":"frame_0006.jpg","timestamp_sec":50.0,"frame_index":6},
+                    {"status":"success","description":"two people are standing side by side, one is wearing a black shirt and the other is wearing a white shirt.","elapsed_sec":4.83,"frame":"frame_0007.jpg","timestamp_sec":60.0,"frame_index":7},
+                    {"status":"success","description":"two people are standing in front of a building with a sign that says \"the city of the dead\".","elapsed_sec":4.64,"frame":"frame_0008.jpg","timestamp_sec":70.0,"frame_index":8},
+                    {"status":"success","description":"A man is walking past a store that sells lady dragon shoes.","elapsed_sec":4.45,"frame":"frame_0009.jpg","timestamp_sec":80.0,"frame_index":9},
+                    {"status":"success","description":"A man is walking through a building, pointing at something in the distance.","elapsed_sec":4.50,"frame":"frame_0010.jpg","timestamp_sec":90.0,"frame_index":10},
+                    {"status":"success","description":"A person is holding a phone to their ear and talking on it.","elapsed_sec":4.43,"frame":"frame_0011.jpg","timestamp_sec":100.0,"frame_index":11},
+                    {"status":"success","description":"a man is standing in front of a store with a sign that says \"the store\". he is pointing at something on the ground.","elapsed_sec":4.91,"frame":"frame_0012.jpg","timestamp_sec":110.0,"frame_index":12},
+                    {"status":"success","description":"A man is sitting in a room with a pink wall and a shelf with various objects on it.","elapsed_sec":4.68,"frame":"frame_0013.jpg","timestamp_sec":120.0,"frame_index":13},
+                    {"status":"success","description":"A person is pointing at a keychain on a door.","elapsed_sec":4.30,"frame":"frame_0014.jpg","timestamp_sec":130.0,"frame_index":14},
+                    {"status":"success","description":"A person is holding a red rose and pointing at it.","elapsed_sec":4.42,"frame":"frame_0015.jpg","timestamp_sec":140.0,"frame_index":15},
+                    {"status":"success","description":"A person is holding a piece of paper with a message written on it.","elapsed_sec":4.42,"frame":"frame_0016.jpg","timestamp_sec":150.0,"frame_index":16},
+                    {"status":"success","description":"A man in a black jacket is pointing at something in the distance.","elapsed_sec":4.37,"frame":"frame_0017.jpg","timestamp_sec":160.0,"frame_index":17},
+                    {"status":"success","description":"A person is walking through a field, pointing at something in the distance.","elapsed_sec":4.49,"frame":"frame_0018.jpg","timestamp_sec":170.0,"frame_index":18},
+                    {"status":"success","description":"A person is standing in a snowy landscape, pointing at something off-screen.","elapsed_sec":4.47,"frame":"frame_0019.jpg","timestamp_sec":180.0,"frame_index":19},
+                    {"status":"success","description":"A person is pointing at a building with a sign that says \"No Parking\".","elapsed_sec":4.74,"frame":"frame_0020.jpg","timestamp_sec":190.0,"frame_index":20},
+                    {"status":"success","description":"A man is pointing at a building with a sign that says \"The Diner\".","elapsed_sec":4.50,"frame":"frame_0021.jpg","timestamp_sec":200.0,"frame_index":21},
+                    {"status":"success","description":"a person is pointing at a sign that says \"no parking\".","elapsed_sec":4.61,"frame":"frame_0022.jpg","timestamp_sec":210.0,"frame_index":22},
+                    {"status":"success","description":"A person is pointing at a large rock in the middle of a forest.","elapsed_sec":4.49,"frame":"frame_0023.jpg","timestamp_sec":220.0,"frame_index":23},
+                    {"status":"success","description":"A person is pointing at a mirror in a bathroom.","elapsed_sec":4.37,"frame":"frame_0024.jpg","timestamp_sec":230.0,"frame_index":24},
+                    {"status":"success","description":"A person is pointing at a chair in a room with a window.","elapsed_sec":4.48,"frame":"frame_0025.jpg","timestamp_sec":240.0,"frame_index":25},
+                    {"status":"success","description":"A person is pointing at a piece of paper on a table.","elapsed_sec":4.40,"frame":"frame_0026.jpg","timestamp_sec":250.0,"frame_index":26},
+                    {"status":"success","description":"a person is pointing at a building with a sign that says \"no parking\".","elapsed_sec":4.59,"frame":"frame_0027.jpg","timestamp_sec":260.0,"frame_index":27},
+                    {"status":"success","description":"A man is standing in a room, pointing at something on the table.","elapsed_sec":4.50,"frame":"frame_0028.jpg","timestamp_sec":270.0,"frame_index":28},
+                    {"status":"success","description":"A person is pointing at a small, dark room with red walls and a white door.","elapsed_sec":4.57,"frame":"frame_0029.jpg","timestamp_sec":280.0,"frame_index":29},
+                    {"status":"success","description":"a person is pointing at a red object on a table.","elapsed_sec":4.36,"frame":"frame_0030.jpg","timestamp_sec":290.0,"frame_index":30},
+                    {"status":"success","description":"a person is holding a shoe with a red sole and a black sole.","elapsed_sec":4.75,"frame":"frame_0031.jpg","timestamp_sec":300.0,"frame_index":31},
+                    {"status":"success","description":"A person is holding a gun in a room with a red dress.","elapsed_sec":4.54,"frame":"frame_0032.jpg","timestamp_sec":310.0,"frame_index":32},
+                    {"status":"success","description":"A person is pointing at a window in a room with red walls.","elapsed_sec":4.97,"frame":"frame_0033.jpg","timestamp_sec":320.0,"frame_index":33},
+                    {"status":"success","description":"A person is pointing at a red blanket on a bed in a room with brick walls.","elapsed_sec":5.31,"frame":"frame_0034.jpg","timestamp_sec":330.0,"frame_index":34},
+                    {"status":"success","description":"a person is pointing at a building with a sign that says \"the city\".","elapsed_sec":4.66,"frame":"frame_0035.jpg","timestamp_sec":340.0,"frame_index":35},
+                    {"status":"success","description":"a person is pointing at a vase on a shelf.","elapsed_sec":4.29,"frame":"frame_0036.jpg","timestamp_sec":350.0,"frame_index":36}
+                ]
+            },
+            "HDV_1218": {
+                "moondream": [
+                    {"status":"success","description":"A man is taking a picture of a tree with a blue hat on.","elapsed_sec":3.17,"eval_count":17,"frame":"frame_0001.jpg","timestamp_sec":0.0,"frame_index":1},
+                    {"status":"success","description":"A man is standing in front of a red house.","elapsed_sec":1.99,"eval_count":13,"frame":"frame_0002.jpg","timestamp_sec":10.0,"frame_index":2},
+                    {"status":"success","description":"A blurry picture of a pile of wood and a white tarp.","elapsed_sec":2.19,"eval_count":16,"frame":"frame_0003.jpg","timestamp_sec":20.0,"frame_index":3},
+                    {"status":"success","description":"A man is standing in a yard with a red mower.","elapsed_sec":6.63,"eval_count":15,"frame":"frame_0004.jpg","timestamp_sec":30.0,"frame_index":4},
+                    {"status":"success","description":"A man is mowing a lawn with a lawn mower.","elapsed_sec":1.84,"eval_count":15,"frame":"frame_0005.jpg","timestamp_sec":40.0,"frame_index":5},
+                    {"status":"success","description":"A man is mowing the lawn in a backyard.","elapsed_sec":2.09,"eval_count":13,"frame":"frame_0006.jpg","timestamp_sec":50.0,"frame_index":6},
+                    {"status":"success","description":"A woman is standing in a garden with a red bench and a bucket.","elapsed_sec":1.63,"eval_count":17,"frame":"frame_0007.jpg","timestamp_sec":60.0,"frame_index":7},
+                    {"status":"success","description":"A woman is digging in a garden.","elapsed_sec":30.86,"eval_count":10,"frame":"frame_0008.jpg","timestamp_sec":70.0,"frame_index":8},
+                    {"status":"success","description":"A man is picking weeds in a garden.","elapsed_sec":12.97,"eval_count":11,"frame":"frame_0009.jpg","timestamp_sec":80.0,"frame_index":9},
+                    {"status":"success","description":"A garden with flowers and trees in the background.","elapsed_sec":12.49,"eval_count":12,"frame":"frame_0010.jpg","timestamp_sec":90.0,"frame_index":10},
+                    {"status":"success","description":"A man standing in front of a table with a white table cloth on it.","elapsed_sec":13.19,"eval_count":18,"frame":"frame_0011.jpg","timestamp_sec":100.0,"frame_index":11},
+                    {"status":"success","description":"Urn on a table in front of a fire.","elapsed_sec":12.40,"eval_count":12,"frame":"frame_0012.jpg","timestamp_sec":110.0,"frame_index":12},
+                    {"status":"success","description":"Urn on a shelf with a pot on the ground.","elapsed_sec":12.79,"eval_count":13,"frame":"frame_0013.jpg","timestamp_sec":120.0,"frame_index":13},
+                    {"status":"success","description":"A man is standing in front of a red house.","elapsed_sec":12.65,"eval_count":13,"frame":"frame_0014.jpg","timestamp_sec":130.0,"frame_index":14},
+                    {"status":"success","description":"A man standing in front of a house.","elapsed_sec":12.42,"eval_count":11,"frame":"frame_0015.jpg","timestamp_sec":140.0,"frame_index":15},
+                    {"status":"success","description":"A man in a tan shirt standing in front of a house.","elapsed_sec":12.56,"eval_count":15,"frame":"frame_0016.jpg","timestamp_sec":150.0,"frame_index":16}
+                ],
+                "smolvlm2": [
+                    {"status":"success","description":"A person is standing in a yard, pointing at a tree.","elapsed_sec":4.48,"frame":"frame_0001.jpg","timestamp_sec":0.0,"frame_index":1},
+                    {"status":"success","description":"A man is standing outside a house, pointing at something in the grass.","elapsed_sec":4.44,"frame":"frame_0002.jpg","timestamp_sec":10.0,"frame_index":2},
+                    {"status":"success","description":"A person is pointing at a large, white, plastic bag that is covering a wooden structure.","elapsed_sec":4.65,"frame":"frame_0003.jpg","timestamp_sec":20.0,"frame_index":3},
+                    {"status":"success","description":"A man is mowing the lawn with a lawnmower.","elapsed_sec":4.33,"frame":"frame_0004.jpg","timestamp_sec":30.0,"frame_index":4},
+                    {"status":"success","description":"A man is mowing the lawn with a red lawnmower.","elapsed_sec":4.44,"frame":"frame_0005.jpg","timestamp_sec":40.0,"frame_index":5},
+                    {"status":"success","description":"A man is mowing the lawn with a red lawnmower.","elapsed_sec":4.41,"frame":"frame_0006.jpg","timestamp_sec":50.0,"frame_index":6},
+                    {"status":"success","description":"A person is standing in a garden, pointing at something in the distance.","elapsed_sec":4.47,"frame":"frame_0007.jpg","timestamp_sec":60.0,"frame_index":7},
+                    {"status":"success","description":"A man is tending to a garden with a rake.","elapsed_sec":4.31,"frame":"frame_0008.jpg","timestamp_sec":70.0,"frame_index":8},
+                    {"status":"success","description":"A person is watering plants in a garden with a hose.","elapsed_sec":4.41,"frame":"frame_0009.jpg","timestamp_sec":80.0,"frame_index":9},
+                    {"status":"success","description":"a person is pointing at a small white house in the distance.","elapsed_sec":4.42,"frame":"frame_0010.jpg","timestamp_sec":90.0,"frame_index":10},
+                    {"status":"success","description":"A man is standing in a yard with a table covered with a white cloth. There are various items scattered around the yard, including a fire pit and a bucket.","elapsed_sec":5.24,"frame":"frame_0011.jpg","timestamp_sec":100.0,"frame_index":11},
+                    {"status":"success","description":"A pile of old cooking utensils and pots on a table in a backyard.","elapsed_sec":4.52,"frame":"frame_0012.jpg","timestamp_sec":110.0,"frame_index":12},
+                    {"status":"success","description":"A person is pointing at a fire pit in a backyard.","elapsed_sec":4.50,"frame":"frame_0013.jpg","timestamp_sec":120.0,"frame_index":13},
+                    {"status":"success","description":"A man is standing outside of a house, holding a red shirt and a blue jacket, and he is talking to the camera.","elapsed_sec":4.81,"frame":"frame_0014.jpg","timestamp_sec":130.0,"frame_index":14},
+                    {"status":"success","description":"A man is standing in front of a house, pointing at something in the grass.","elapsed_sec":4.55,"frame":"frame_0015.jpg","timestamp_sec":140.0,"frame_index":15},
+                    {"status":"success","description":"A man is standing in front of a house, pointing at something in the grass.","elapsed_sec":4.54,"frame":"frame_0016.jpg","timestamp_sec":150.0,"frame_index":16}
+                ]
+            }
+        };
+
+        // Vision model configs
+        const VISION_MODELS = [
+            { id: 'moondream', name: 'Moondream 1.8B', backend: 'Ollama', modelTag: 'moondream:1.8b', version: '1.8B', status: 'success', speed: '8-12s/frame', ram: '~1.7 GB', quality: 'Accurate sign text, fewer hallucinations, sometimes generic "movie scene"', constraints: 'Degenerate reps w/ prod prompt; short w/ options', statusLabel: 'Primary' },
+            { id: 'smolvlm2', name: 'SmolVLM2 500M Video', backend: 'llama.cpp mtmd-cli', modelTag: 'SmolVLM2-500M-Video-Instruct-Q8_0.gguf + mmproj', version: '500M', status: 'success', speed: '~4.5s/frame', ram: '~550 MB', quality: 'More detailed, reads more signs, strong "pointing at" bias, sign hallucinations', constraints: 'Needs llama.cpp --mmproj; Ollama import broken', statusLabel: 'Alternative' },
+            { id: 'qwen3_vl', name: 'Qwen3-VL 2B', backend: 'Ollama', modelTag: 'qwen3-vl:2b', version: '2B', status: 'blocked', speed: '45-829s/frame (swap)', ram: '1699-1925 MB', quality: 'Not tested (blocked)', constraints: '8 GB RAM insufficient, heavy swap thrashing', statusLabel: 'BLOCKED' },
+            { id: 'florence2', name: 'Florence-2 Base', backend: 'PyTorch/Transformers', modelTag: 'Florence-2 Base (463 MB fp16)', version: 'Base', status: 'blocked', speed: '—', ram: '—', quality: 'Not tested (blocked)', constraints: 'Missing 3 embedding weights; needs torch + trust_remote_code', statusLabel: 'BLOCKED' }
+        ];
+
+        // ASR data
+        const ASR_DATA = [
+            { tool: 'FFmpeg Whisper Filter', version: 'Base', backend: 'FFmpeg lavfi', model: 'ggml-base.bin (147 MB)', test: 'test_video_2 (358s) + HDV_1218 (164s)', quality: 'Good RU speech + sound tags ([звук в тюрьме], [музыка], [поют])', speed: '13.0x realtime (27.7s/358s)', ram: '~453 MB', stability: 'High', constraints: 'Fixed model; no Python API control', status: 'integrated', statusLabel: 'Primary (Integrated)' },
+            { tool: 'whisper.cpp CLI', version: 'b5907', backend: 'Native C++', model: 'ggml-base.bin (147 MB)', test: 'test_video_2 (358s)', quality: 'Good RU, [музыка] only, no special tokens', speed: '8.1x realtime (44s/358s)', ram: '~147 MB', stability: 'High', constraints: 'Standalone binary; no special tokens output', status: 'ready', statusLabel: 'Ready' },
+            { tool: 'faster-whisper', version: '1.2.1', backend: 'CTranslate2 int8', model: 'base (int8 quantized)', test: 'test_video_2 (358s)', quality: 'Better segmentation, speech/music tags (СПОКОЙНАЯ МУЗЫКА, НАПРЯЖЕННАЯ МУЗЫКА, СТУК В ДВЕРЬ, ДВЕРЬ), some hallucinations on music', speed: '6.0x realtime (60s/358s)', ram: '~500 MB', stability: 'High', constraints: 'Python API; needs av 19.0.2 fix', status: 'ready', statusLabel: 'Ready' },
+            { tool: 'GigaAM v3 e2e_rnnt', version: 'ONNX int8', backend: 'onnx-asr', model: 'GigaAM v3 RNNT int8', test: 'test_video_2 (358s)', quality: 'Full texts, VAD segmentation (Silero), segment crosses window boundary', speed: '~25x realtime (14s+3s load)', ram: '1032 MB', stability: 'Medium', constraints: 'Full RNNT decoding loop NOT implemented; encoder/decoder/joint work separately', status: 'experimental', statusLabel: 'Components Ready' },
+            { tool: 'GigaAM v3 CTC INT8', version: 'ONNX', backend: 'onnx-asr', model: 'v3_ctc.int8.onnx (225 MB)', test: 'speech 30s / music 30s', quality: '382 chars, 76 words w/ timestamps; music → 23 chars false text', speed: '~17.6x (1.7s/30s)', ram: '409 MB', stability: 'High', constraints: 'Not integrated; false text on music', status: 'candidate', statusLabel: 'Candidate' },
+            { tool: 'GigaAM v3 e2e CTC INT8', version: 'ONNX', backend: 'onnx-asr', model: 'v3_e2e_ctc.int8.onnx (225 MB)', test: 'speech 30s / music 30s', quality: '414 chars w/ punctuation; music → 29 chars false text', speed: '~17.6x (1.7s/30s)', ram: '410 MB', stability: 'High', constraints: 'Not integrated; subword vocab; false text on music', status: 'candidate', statusLabel: 'Candidate' },
+            { tool: 'T-One CTC', version: 'ONNX', backend: 'onnx-asr', model: 'model.onnx (144 MB, 8 kHz)', test: 'speech 30s / music 30s', quality: '381 chars, 75 words; music → 4 chars false text', speed: '~8.8x (3.4s/30s)', ram: '489 MB', stability: 'High', constraints: 'Resampling 16→8 kHz; not integrated', status: 'candidate', statusLabel: 'Candidate' }
+        ];
+
+        // Sound Events data
+        const SOUND_DATA = [
+            { tool: 'AST AudioSet', version: '—', backend: 'PyTorch/Transformers', model: 'mit/ast-finetuned-audioset-10-10-0.4593 (527 classes)', test: 'test_video_2 (358s, 10s chunks)', output: 'Top-5 labels + confidence per chunk', quality: 'Speech (0.5-0.85), Music (0.38-0.84), Singing/Gospel (0.45-0.56), Train (0.16-0.25), Siren (0.15-0.26), Footsteps, Animal', speed: '56s/358s (6.4x)', ram: '~1.5 GB', category: 'ML Classification', status: 'success', statusLabel: 'Working' },
+            { tool: 'YAMNet ONNX', version: '—', backend: 'ONNX Runtime', model: 'zeropointnine/yamnet-onnx (521 classes, 16 MB)', test: 'speech 30s / music 30s', output: 'Frame-level probs (hop 0.48s)', quality: 'Speech 0.83 avg, Music 0.71 avg', speed: '0.1s/30s (300x)', ram: '163 MB', category: 'ML Classification', status: 'success', statusLabel: 'Working' },
+            { tool: 'Whisper Sound Tags', version: '—', backend: 'FFmpeg Whisper', model: 'Whisper Base', test: 'test_video_2 / HDV_1218', output: 'Special tokens in transcript', quality: 'test_video_2: [звук в тюрьме], [музыка]×multiple, [поют] / HDV_1218: [музыка]×6', speed: '(part of ASR)', ram: '—', category: 'ASR Sound Tags', status: 'success', statusLabel: 'Integrated' },
+            { tool: 'FFmpeg Audio Metrics', version: '—', backend: 'FFmpeg filters', model: 'silencedetect/astats/ebur128', test: 'test_video_2 / HDV_1218', output: 'Technical metrics', quality: '80+ silences, LUFS -39.6/-27.8, LRA 14.1/16.0, peak/RMS/volume', speed: '<1s', ram: '—', category: 'Audio Metrics', status: 'success', statusLabel: 'Integrated' },
+            { tool: 'VGGish', version: '—', backend: 'torchaudio', model: '—', test: '—', output: '—', quality: '—', speed: '—', ram: '—', category: 'ML Classification', status: 'blocked', statusLabel: 'No Pipeline' },
+            { tool: 'PANNs / AST (torch)', version: '—', backend: 'PyTorch', model: 'CNN14 / AST', test: '—', output: '—', quality: '—', speed: '—', ram: '—', category: 'ML Classification', status: 'blocked', statusLabel: 'BLOCKED (torch, RAM)' },
+            { tool: 'CLAP-caption', version: '—', backend: 'PyTorch', model: '—', test: '—', output: 'Connected caption', quality: '—', speed: '—', ram: '—', category: 'Audio Scene', status: 'blocked', statusLabel: 'BLOCKED (torch/transformers)' }
+        ];
+
+        // ============ VISION UI ============
+        let visionCurrentVideo = 'test_video_2';
+        let visionCurrentFrameIndex = 0;
+
+        function visionInitializeUI() {
+            visionSetupVideoTabs();
+            visionSetupFrameSelector();
+            visionRenderFrame();
+            visionUpdateStats();
+            visionRenderSummaryTable();
+        }
+
+        function visionSetupVideoTabs() {
+            document.querySelectorAll('#vision .video-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#vision .video-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    visionCurrentVideo = btn.dataset.video;
+                    visionCurrentFrameIndex = 0;
+                    visionSetupFrameSelector();
+                    visionRenderFrame();
+                    visionUpdateStats();
+                });
+            });
+        }
+
+        function visionSetupFrameSelector() {
+            const videoData = visionCurrentVideo === 'test_video_2' ? { frames: 36 } : { frames: 16 };
+            const select = document.getElementById('vision-frame-select');
+            select.innerHTML = '';
+            for (let i = 0; i < videoData.frames; i++) {
+                const ts = i * 10;
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `Frame ${i+1} (${ts}s)`;
+                select.appendChild(opt);
+            }
+            visionUpdateNavButtons();
+        }
+
+        function visionUpdateNavButtons() {
+            const videoData = visionCurrentVideo === 'test_video_2' ? { frames: 36 } : { frames: 16 };
+            document.getElementById('vision-prev-btn').disabled = visionCurrentFrameIndex === 0;
+            document.getElementById('vision-next-btn').disabled = visionCurrentFrameIndex === videoData.frames - 1;
+            document.getElementById('vision-frame-info').textContent = `Frame ${visionCurrentFrameIndex + 1} of ${videoData.frames}`;
+        }
+
+        function visionNavigateFrame(delta) {
+            const videoData = visionCurrentVideo === 'test_video_2' ? { frames: 36 } : { frames: 16 };
+            visionCurrentFrameIndex = Math.max(0, Math.min(videoData.frames - 1, visionCurrentFrameIndex + delta));
+            document.getElementById('vision-frame-select').value = visionCurrentFrameIndex;
+            visionRenderFrame();
+            visionUpdateNavButtons();
+        }
+
+        function visionJumpToFrame(index) {
+            visionCurrentFrameIndex = parseInt(index);
+            visionRenderFrame();
+            visionUpdateNavButtons();
+        }
+
+        function visionUpdateStats() {
+            const videoKey = visionCurrentVideo;
+            const grid = document.getElementById('vision-stats-grid');
+            grid.innerHTML = '';
+            
+            for (const model of VISION_MODELS) {
+                let success = 0, empty = 0, error = 0, totalTime = 0;
+                if (model.status === 'success') {
+                    const results = VISION_RESULTS[videoKey][model.id] || [];
+                    for (const r of results) {
+                        if (r.status === 'success') { success++; totalTime += r.elapsed_sec; }
+                        else if (r.status === 'empty') empty++;
+                        else if (r.status === 'error') error++;
+                    }
+                }
+                
+                const avgTime = success > 0 ? (totalTime / success).toFixed(1) : '—';
+                const framesCount = model.status === 'success' ? (VISION_RESULTS[videoKey][model.id] || []).length : 0;
+                const totalFrames = videoKey === 'test_video_2' ? 36 : 16;
+                
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `
+                    <div class="stat-value">${model.status === 'blocked' ? '—' : `${success}/${totalFrames}`}</div>
+                    <div class="stat-label">${model.name}<br>${model.statusLabel} | Avg: ${avgTime}s | Empty: ${empty} | Err: ${error}</div>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        function visionRenderFrame() {
+            const videoKey = visionCurrentVideo;
+            const timestamp = visionCurrentFrameIndex * 10;
+            const frameFile = `frame_${String(visionCurrentFrameIndex + 1).padStart(4, '0')}.jpg`;
+            const imagePath = `../../legacy-vision-retest-2026-12-11/frames/${videoKey}/${frameFile}`;
+            
+            const grid = document.getElementById('vision-comparison-grid');
+            grid.innerHTML = '';
+            
+            for (const model of VISION_MODELS) {
+                const results = model.status === 'success' ? (VISION_RESULTS[videoKey][model.id] || []) : [];
+                const frameResult = results.find(r => r.frame === frameFile) || { status: 'empty', description: '', elapsed_sec: 0 };
+                
+                const card = document.createElement('div');
+                card.className = 'model-card';
+                
+                let descriptionHtml = '';
+                if (model.status === 'blocked') {
+                    descriptionHtml = `
+                        <div class="lang-content active" data-lang="en">
+                            <div class="description blocked">Model not tested. Reason: ${getVisionBlockedReason(model.id)}</div>
+                        </div>
+                        <div class="lang-content" data-lang="ru">
+                            <div class="description blocked">Модель не испытана. Причина: ${getVisionBlockedReasonRu(model.id)}</div>
+                        </div>
+                    `;
+                } else {
+                    const descEn = frameResult.description || '(empty response)';
+                    const isEmpty = !frameResult.description || frameResult.status === 'empty';
+                    const isError = frameResult.status === 'error';
+                    
+                    descriptionHtml = `
+                        <div class="lang-tabs">
+                            <button class="lang-tab active" data-lang="en">English</button>
+                            <button class="lang-tab" data-lang="ru" disabled>Русский</button>
+                        </div>
+                        <div class="lang-content active" data-lang="en">
+                            <div class="description ${isEmpty ? 'empty' : ''} ${isError ? 'error' : ''}">${escapeHtml(descEn)}</div>
+                        </div>
+                        <div class="lang-content" data-lang="ru">
+                            <div class="description empty">Перевод не выполнен (Ollama API qwen3:1.7b не отвечает)</div>
+                        </div>
+                    `;
+                }
+                
+                const metaItems = [];
+                if (model.status !== 'blocked' && frameResult.elapsed_sec) {
+                    metaItems.push(`<div>Generation time: ${frameResult.elapsed_sec.toFixed(1)}s</div>`);
+                }
+                if (frameResult.eval_count) metaItems.push(`<div>Tokens: ${frameResult.eval_count}</div>`);
+                if (frameResult.error) metaItems.push(`<div style="color:#dc3545;">Error: ${escapeHtml(frameResult.error)}</div>`);
+                
+                card.innerHTML = `
+                    <div class="model-header">
+                        <span class="model-name">${model.name}</span>
+                        <span class="model-status status-${model.status}">${model.statusLabel}</span>
+                    </div>
+                    <img class="model-image" src="${imagePath}" alt="Frame ${visionCurrentFrameIndex + 1}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <div style="display:none; padding:20px; text-align:center; color:#999;">Image not found: ${frameFile}</div>
+                    <div class="model-content">
+                        <div class="timestamp">Timestamp: ${timestamp}s | Frame: ${visionCurrentFrameIndex + 1}/${videoKey === 'test_video_2' ? 36 : 16}</div>
+                        ${descriptionHtml}
+                        <div class="meta-info">
+                            <div>Backend: ${model.backend}</div>
+                            <div>Model: ${model.modelTag}</div>
+                            ${metaItems.join('')}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            }
+            
+            // Re-attach lang tab listeners
+            document.querySelectorAll('#vision .lang-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.disabled) return;
+                    const card = btn.closest('.model-card');
+                    card.querySelectorAll('.lang-tab').forEach(b => b.classList.remove('active'));
+                    card.querySelectorAll('.lang-content').forEach(c => c.classList.remove('active'));
+                    btn.classList.add('active');
+                    const lang = btn.dataset.lang;
+                    card.querySelector(`.lang-content[data-lang="${lang}"]`).classList.add('active');
+                });
+            });
+        }
+
+        function getVisionBlockedReason(id) {
+            const reasons = {
+                'qwen3_vl': 'Extremely slow on 8 GB RAM (45-829s/frame, heavy swapping). Previous test: 2/4 empty Russian responses.',
+                'florence2': 'Requires PyTorch + Transformers (trust_remote_code). Free RAM ~888 MB insufficient for 463 MB model + overhead.'
+            };
+            return reasons[id] || 'Unknown';
+        }
+        function getVisionBlockedReasonRu(id) {
+            const reasons = {
+                'qwen3_vl': 'Крайне медленно на 8 ГБ RAM (45-829 с/кадр, сильный своп). Предыдущий тест: 2/4 пустых ответа на русском.',
+                'florence2': 'Требует PyTorch + Transformers (trust_remote_code). Свободно ~888 МБ RAM — недостаточно для модели 463 МБ + накладные расходы.'
+            };
+            return reasons[id] || 'Неизвестно';
+        }
+
+        function visionRenderSummaryTable() {
+            const tbody = document.querySelector('#vision-summary-table tbody');
+            tbody.innerHTML = '';
+            for (const model of VISION_MODELS) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${model.name}</strong></td>
+                    <td>${model.version}</td>
+                    <td>${model.backend}</td>
+                    <td class="code">${model.modelTag}</td>
+                    <td>52 frames (2 videos, 10s interval)</td>
+                    <td>${model.quality}</td>
+                    <td>${model.speed}</td>
+                    <td>${model.ram}</td>
+                    <td>${model.status === 'blocked' ? 'Low (swap)' : 'High'}</td>
+                    <td>${model.constraints}</td>
+                    <td><span class="badge badge-${model.status === 'blocked' ? 'blocked' : model.status === 'success' ? (model.statusLabel === 'Primary' ? 'success' : 'success') : 'error'}">${model.statusLabel}</span></td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // ============ ASR TABLE ============
+        function renderAsrTable() {
+            const tbody = document.querySelector('#asr-table tbody');
+            tbody.innerHTML = '';
+            for (const item of ASR_DATA) {
+                const tr = document.createElement('tr');
+                const statusClass = item.status === 'integrated' ? 'success' : (item.status === 'ready' ? 'success' : (item.status === 'experimental' ? 'warning' : (item.status === 'candidate' ? 'warning' : 'blocked')));
+                tr.innerHTML = `
+                    <td><strong>${item.tool}</strong></td>
+                    <td>${item.version}</td>
+                    <td>${item.backend}</td>
+                    <td class="code">${item.model}</td>
+                    <td>${item.test}</td>
+                    <td>${item.quality}</td>
+                    <td>${item.speed}</td>
+                    <td>${item.ram}</td>
+                    <td>${item.stability}</td>
+                    <td>${item.constraints}</td>
+                    <td><span class="badge badge-${statusClass}">${item.statusLabel}</span></td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // ============ SOUND TABLE ============
+        function renderSoundTable() {
+            const tbody = document.querySelector('#sound-table tbody');
+            tbody.innerHTML = '';
+            for (const item of SOUND_DATA) {
+                const tr = document.createElement('tr');
+                const statusClass = item.status === 'success' ? 'success' : 'blocked';
+                tr.innerHTML = `
+                    <td><strong>${item.tool}</strong></td>
+                    <td>${item.version}</td>
+                    <td>${item.backend}</td>
+                    <td class="code">${item.model}</td>
+                    <td>${item.test}</td>
+                    <td>${item.output}</td>
+                    <td>${item.quality}</td>
+                    <td>${item.speed}</td>
+                    <td>${item.ram}</td>
+                    <td><span class="pill">${item.category}</span></td>
+                    <td><span class="badge badge-${statusClass}">${item.statusLabel}</span></td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // ============ SECTION TABS ============
+        function setupSectionTabs() {
+            document.querySelectorAll('.section-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.section-tab').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+                    btn.classList.add('active');
+                    const section = btn.dataset.section;
+                    document.getElementById(section).classList.add('active');
+                });
+            });
+        }
+
+        // ============ DETAILS TOGGLE ============
+        function toggleDetails(btn) {
+            const content = btn.nextElementSibling;
+            const isOpen = content.classList.toggle('open');
+            btn.textContent = (isOpen ? '▼' : '▶') + btn.textContent.slice(1);
+        }
+
+        // ============ UTILS ============
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ============ INIT ============
+        function initializeAll() {
+            setupSectionTabs();
+            visionInitializeUI();
+            renderAsrTable();
+            renderSoundTable();
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeAll);
+    </script>
+</body>
+</html>
