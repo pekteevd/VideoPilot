@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VideoPilot — визуальные макеты v2 (Этап 4-v2)</title>
+<style>
+:root{
+  --bg:#10151d; --panel:#171f2a; --panel2:#202b39; --line:#344254;
+  --text:#e8eef5; --muted:#9baabd; --blue:#55a8e8; --green:#4ac28a;
+  --amber:#e3ad56; --red:#e16f72; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:#0f1620;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2c3a4d;border-radius:6px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+
+.app{display:flex;flex-direction:column;height:100vh;min-width:1000px}
+
+/* ===== постоянные панели ===== */
+.topbar{flex:0 0 46px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.iconbtn{width:34px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.iconbtn:hover{border-color:var(--blue)}
+.projname{flex:1;text-align:center;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sysstat{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--muted)}
+.sysstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.ok{background:var(--green)} .warn{background:var(--amber)} .off{background:#5b6b7f} .err{background:var(--red)}
+
+.layout{flex:1;display:flex;min-height:0}
+.sidenav{flex:0 0 178px;width:178px;background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+.navbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;color:var(--muted);font-size:13px}
+.navbtn:hover{background:var(--panel2);color:var(--text)}
+.navbtn.active{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--blue)}
+.navsep{border-top:1px solid var(--line);margin:8px 4px}
+.navhint{margin-top:auto;font-size:11px;color:var(--muted);padding:4px 6px}
+
+.content{flex:1;min-width:0;min-height:0;position:relative}
+.screen{display:none;height:100%;padding:10px;flex-direction:column;gap:10px;min-height:0}
+.screen.active{display:flex}
+
+.bottombar{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px 7px}
+.bb-row{display:flex;align-items:center;gap:12px}
+.bb-op{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-op b{font-weight:600}
+.bb-op .sub{color:var(--muted)}
+.bb-warn{color:var(--amber);font-size:12px;margin-top:2px}
+.bb-dots{display:flex;gap:12px;margin-left:auto;font-size:11px;color:var(--muted);align-items:center}
+.bb-dots .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.mini{font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel2)}
+.progress{width:190px;height:6px;background:#0f1620;border-radius:4px;overflow:hidden;flex:0 0 auto}
+.progress i{display:block;height:100%;width:42%;background:var(--blue)}
+
+/* ===== общие компоненты ===== */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-height:0;min-width:0}
+.ptitle{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.btn{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.btn:hover{border-color:var(--blue)}
+.btn-primary{background:#1d4a6e;border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn-sm{padding:2px 9px;font-size:12px}
+.pill{display:inline-block;padding:0 8px;border-radius:20px;font-size:11px;line-height:18px;border:1px solid var(--line);color:var(--muted)}
+.pill.done{color:var(--green);border-color:var(--green)}
+.pill.part{color:var(--amber);border-color:var(--amber)}
+.pill.wait{color:var(--blue);border-color:var(--blue)}
+.pill.err{color:var(--red);border-color:var(--red)}
+.badge-pre{display:inline-block;padding:0 7px;border-radius:20px;font-size:10px;line-height:17px;background:#3a2f16;color:var(--amber);border:1px solid #6b551f;vertical-align:1px}
+.muted{color:var(--muted)} .small{font-size:11px}
+.row{display:flex;align-items:center;gap:8px}
+.spread{justify-content:space-between}
+.scroll{overflow:auto;min-height:0}
+.thumb{position:relative;border-radius:8px;overflow:hidden;background:linear-gradient(150deg,#2b4a67,#16283c 60%,#0e1a28);flex:0 0 auto}
+.thumb .tc{position:absolute;right:5px;bottom:4px;font-size:10px;background:rgba(8,12,18,.72);padding:0 5px;border-radius:5px}
+.thumb .glyph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17px;color:rgba(232,238,245,.85)}
+.g1{background:linear-gradient(150deg,#3a6ea5,#1d3d5c 60%,#12263b)}
+.g2{background:linear-gradient(150deg,#7a5b33,#3d2f1a 60%,#211809)}
+.g3{background:linear-gradient(150deg,#4a7d8c,#24434f 60%,#132a33)}
+.g4{background:linear-gradient(150deg,#8c6a4a,#4d3923 60%,#2a1e11)}
+.g5{background:linear-gradient(150deg,#5b7d5a,#2c4630 60%,#17291b)}
+.g6{background:linear-gradient(150deg,#6b5b8c,#362b52 60%,#1c1630)}
+
+.player{position:relative;border-radius:10px;overflow:hidden;background:linear-gradient(140deg,#28455f,#152a3f 55%,#0c1826);display:flex;align-items:center;justify-content:center;min-height:0;flex:1}
+.player .bgicons{position:absolute;inset:0;opacity:.16;background:radial-gradient(circle at 25% 70%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 55% 80%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 82% 65%,#fff 0 1.5px,transparent 2.5px)}
+.playbtn{width:56px;height:56px;border-radius:50%;background:rgba(20,32,46,.85);border:1.5px solid var(--blue);color:var(--text);font-size:21px;z-index:1}
+.playbtn:hover{background:#1d4a6e}
+.pbar{position:absolute;left:0;right:0;bottom:0;padding:14px 12px 8px;background:linear-gradient(transparent,rgba(6,10,16,.85));font-size:11px}
+.scrub{height:5px;background:#31435a;border-radius:3px;position:relative;margin-bottom:5px}
+.scrub i{position:absolute;left:0;top:0;height:100%;width:19%;background:var(--blue);border-radius:3px}
+.scrub b{position:absolute;left:19%;top:-4px;width:13px;height:13px;border-radius:50%;background:var(--text);transform:translateX(-50%)}
+
+/* ===== Проект ===== */
+.proj-grid{display:grid;grid-template-columns:262px 1fr;gap:10px;flex:1;min-height:0}
+.proj-center{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.fileitem{display:flex;gap:9px;align-items:center;width:100%;text-align:left;padding:7px;border:1px solid transparent;border-radius:10px}
+.fileitem:hover{background:var(--panel2)}
+.fileitem.sel{background:var(--panel2);border-color:var(--blue)}
+.fileitem .thumb{width:56px;height:34px}
+.fileitem .fn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fileitem .fm{font-size:11px;color:var(--muted)}
+#fileList.grid-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fileList.grid-mode .fileitem{flex-direction:column;align-items:stretch}
+#fileList.grid-mode .fileitem .thumb{width:100%;height:52px}
+.fieldgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 16px;font-size:12px}
+.fieldgrid .k{color:var(--muted);font-size:11px}
+.treeitem{display:block;width:100%;text-align:left;padding:4px 8px;border-radius:7px;color:var(--muted)}
+.treeitem:hover{background:var(--panel2);color:var(--text)}
+.treeitem.sel{background:var(--panel2);color:var(--text)}
+
+/* ===== Анализ ===== */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{padding:5px 14px;color:var(--muted)}
+.seg button.active{background:#1d4a6e;color:var(--text)}
+.variant{display:none;flex:1;min-height:0}
+.variant.active{display:block}
+.a-wrap{display:grid;grid-template-columns:196px 1fr 252px;grid-template-rows:minmax(0,1fr) 188px;gap:10px;height:100%}
+.a-left{grid-row:1}
+.a-player{grid-row:1;display:flex;flex-direction:column}
+.a-info{grid-row:1}
+.a-timeline{grid-column:1/4;grid-row:2}
+.b-wrap{display:grid;grid-template-columns:214px 1fr 252px;grid-template-rows:minmax(0,1fr) 188px;gap:10px;height:100%}
+.b-left{grid-row:1/3}
+.b-player{grid-column:2;display:flex;flex-direction:column}
+.b-info{grid-column:3}
+.b-timeline{grid-column:2/4;grid-row:2}
+.frag{display:flex;gap:8px;width:100%;text-align:left;padding:6px;border:1px solid transparent;border-radius:10px;align-items:center}
+.frag:hover{background:var(--panel2)}
+.frag.sel{background:var(--panel2);border-color:var(--blue)}
+.frag .thumb{width:52px;height:32px}
+.frag .fn{font-size:12px;font-weight:600}
+.frag .fm{font-size:11px;color:var(--muted)}
+.infogroup{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.infogroup:first-of-type{border-top:none;margin-top:0;padding-top:0}
+.infogroup h4{margin:0 0 5px;font-size:12px}
+.infogroup p{margin:3px 0;font-size:12px;color:var(--muted)}
+.infogroup p b{color:var(--text);font-weight:600}
+
+.timeline{display:flex;flex-direction:column}
+.tl-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.tl-head .sp{flex:1}
+.ruler{display:flex;margin-left:82px;font-size:10px;color:var(--muted);padding:1px 0}
+.ruler span{flex:1}
+.track{display:flex;align-items:center;gap:8px;margin-top:3px}
+.tracklabel{flex:0 0 74px;font-size:10px;letter-spacing:.05em;color:var(--muted);text-align:right}
+.tracklane{position:relative;flex:1;height:21px;background:#0f1620;border:1px solid var(--line);border-radius:6px}
+.blk{position:absolute;top:3px;height:14px;border-radius:4px;font-size:9px;line-height:14px;padding:0 5px;white-space:nowrap;overflow:hidden;border:1px solid}
+.blk.sel{outline:1.5px solid var(--text)}
+.blk-video{background:rgba(85,168,232,.30);border-color:var(--blue)}
+.blk-vision{background:rgba(74,194,138,.28);border-color:var(--green)}
+.blk-asr{background:rgba(227,173,86,.26);border-color:var(--amber)}
+.blk-sound{background:rgba(225,111,114,.24);border-color:var(--red)}
+.blk-sem{background:rgba(155,186,57,.30);border-color:#9bba39}
+.blk-empty{background:transparent;border-style:dashed;border-color:#41536b;color:var(--muted)}
+.cursor{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:2}
+.cursor::after{content:"";position:absolute;top:-1px;left:-4px;border:5px solid transparent;border-top-color:var(--red)}
+
+/* ===== Semantic ===== */
+.sem-grid{display:grid;grid-template-columns:212px 1fr 296px;gap:10px;flex:1;min-height:0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;align-content:start}
+.card{border:1px solid var(--line);border-radius:10px;padding:7px;background:var(--panel2);text-align:left;width:100%}
+.card:hover{border-color:var(--blue)}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.card .thumb{width:100%;height:66px;margin-bottom:6px}
+.card .ct{font-size:12px;font-weight:600;line-height:1.3}
+.card .cm{font-size:11px;color:var(--muted)}
+.card .cd{font-size:11px;color:var(--muted);margin:3px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:30px}
+.card .badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.mscale{position:relative;height:22px;background:#0f1620;border:1px solid var(--line);border-radius:6px;margin:6px 0}
+.mscale .seg1{position:absolute;top:3px;height:14px;border-radius:4px;font-size:9px;line-height:14px;padding:0 4px}
+
+/* ===== Монтаж ===== */
+.mont-top{flex:1.5;min-height:0;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.mont-bottom{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:10px}
+.srcitem{display:flex;justify-content:space-between;width:100%;text-align:left;padding:6px 9px;border-radius:8px;color:var(--muted)}
+.srcitem.sel{background:var(--panel2);color:var(--text)}
+.gcard{border:1px solid var(--line);border-radius:10px;padding:7px;background:var(--panel2);text-align:left}
+.gcard.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.gcard .thumb{width:100%;height:58px;margin-bottom:5px}
+.gcard .ct{font-size:12px;font-weight:600}
+.gcard .cm{font-size:11px;color:var(--muted)}
+.plan{margin-bottom:12px}
+.plan-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.plan-head .pn{font-weight:600}
+.plan-head .pm{color:var(--muted);font-size:11px}
+.seq{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.inst{flex:0 0 122px;width:122px;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--panel2);text-align:left}
+.inst.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.inst.repeat{border-color:var(--amber)}
+.inst .thumb{width:100%;height:52px;margin-bottom:4px}
+.inst .it{font-size:11px;font-weight:600;line-height:1.25}
+.inst .im{font-size:10px;color:var(--muted)}
+.ldot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.sepbar{flex:0 0 34px;width:34px;border-radius:8px;border-top:5px solid;display:flex;align-items:center;justify-content:center}
+.sepbar span{writing-mode:vertical-rl;font-size:10px;color:var(--text);letter-spacing:.04em}
+.ctxmenu{position:absolute;z-index:30;min-width:230px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px;display:none;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.ctxmenu button{display:block;width:100%;text-align:left;padding:6px 9px;border-radius:7px}
+.ctxmenu button:hover{background:#1d4a6e}
+.ctxmenu .sep{border-top:1px solid var(--line);margin:4px 2px}
+.props .k{color:var(--muted);font-size:11px;margin-top:7px}
+.props textarea{width:100%;height:38px;resize:none;margin-top:2px}
+
+/* ===== Экспорт / Настройки ===== */
+.exp-grid{display:grid;grid-template-columns:352px 1fr;gap:10px;flex:1;min-height:0}
+.exp-col{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding-right:2px}
+.radio-card{display:flex;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--panel2);width:100%;text-align:left;margin-bottom:7px}
+.radio-card.sel{border-color:var(--blue)}
+.radio-card .rd{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);margin-top:2px}
+.radio-card.sel .rd{border-color:var(--blue);background:radial-gradient(circle,var(--blue) 0 5px,transparent 6px)}
+.radio-card:disabled{opacity:.5;cursor:default}
+.sumtable{width:100%;border-collapse:collapse;font-size:12px}
+.sumtable td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.sumtable td:first-child{color:var(--muted)}
+.set-grid{display:grid;grid-template-columns:206px 1fr;gap:10px;flex:1;min-height:0}
+.sgroup{display:none}
+.sgroup.active{display:block}
+table.models{width:100%;border-collapse:collapse;font-size:12px}
+table.models th{text-align:left;color:var(--muted);font-weight:500;padding:5px 7px;border-bottom:1px solid var(--line)}
+table.models td{padding:7px;border-bottom:1px solid var(--line);vertical-align:middle}
+.switch{position:relative;display:inline-block;width:36px;height:20px;background:#2c3a4d;border-radius:12px;vertical-align:middle;flex:0 0 auto}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted)}
+.switch.on{background:#1d4a6e}.switch.on::after{left:19px;background:var(--blue)}
+.setrow{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.setrow .grow{flex:1;min-width:0}
+
+@media (max-width:1420px){
+  .sidenav{flex-basis:158px;width:158px}
+  .sem-grid{grid-template-columns:190px 1fr 262px}
+  .a-wrap,.b-wrap{grid-template-columns:178px 1fr 224px}
+  .b-wrap{grid-template-columns:192px 1fr 224px}
+  .mont-bottom{grid-template-columns:minmax(0,1fr) 242px}
+  .exp-grid{grid-template-columns:322px 1fr}
+}
+@media (max-height:820px){
+  .a-wrap,.b-wrap{grid-template-rows:minmax(0,1fr) 188px}
+  .card .thumb{height:56px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- верхняя постоянная панель -->
+  <header class="topbar">
+    <button class="iconbtn" title="Создать проект (Ctrl+N)" aria-label="Создать проект"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e8eef5" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="iconbtn" title="Открыть проект (Ctrl+Shift+O)" aria-label="Открыть проект"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e8eef5" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button class="iconbtn" title="Сохранить проект (Ctrl+S)" aria-label="Сохранить проект"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e8eef5" stroke-width="2"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg></button>
+    <div class="projname">Проект: Набережная_2026 &nbsp;·&nbsp; videopilot.sqlite3</div>
+    <div class="sysstat">
+      <span title="Ollama: доступна"><span class="dot ok"></span>Ollama</span>
+      <span title="DaVinci Resolve: запущен, снимок получен"><span class="dot ok"></span>Resolve</span>
+      <span title="База данных: доступна, integrity ok"><span class="dot ok"></span>БД</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- постоянная навигация -->
+    <nav class="sidenav" aria-label="Разделы">
+      <button class="navbtn active" data-go="project"><span>▣</span>Проект</button>
+      <button class="navbtn" data-go="analysis"><span>◉</span>Анализ</button>
+      <button class="navbtn" data-go="semantic"><span>▤</span>Semantic</button>
+      <button class="navbtn" data-go="montage"><span>▦</span>Монтаж</button>
+      <button class="navbtn" data-go="export"><span>⇪</span>Экспорт</button>
+      <div class="navsep"></div>
+      <button class="navbtn" data-go="settings"><span>⚙</span>Настройки</button>
+      <div class="navhint">Пять рабочих разделов.<br>Настройки — отдельный раздел навигации.</div>
+    </nav>
+
+    <main class="content" id="content">
+
+      <!-- ================= ПРОЕКТ ================= -->
+      <section class="screen active" data-screen="project">
+        <div class="proj-grid">
+          <div class="panel scroll">
+            <div class="row spread" style="margin-bottom:8px">
+              <span class="pill" id="viewBtns"><button class="mini" id="vListBtn" title="Список">☰</button> <button class="mini" id="vGridBtn" title="Средние значки">▦</button></span>
+              <span class="small muted">Демо-данные</span>
+            </div>
+            <div id="fileList">
+              <button class="fileitem sel" data-name="HDV_0848.MP4" data-path="Видео\Камерные\HDV_0848.MP4" data-dur="04:12" data-res="1920×1080 · 25 fps" data-state="Vision готово · Audio готово · Semantic частично" data-avail="Доступен">
+                <span class="thumb g1"><span class="glyph">▶</span><span class="tc">04:12</span></span><span><span class="fn">HDV_0848.MP4</span><br><span class="fm">05.08 · 1,4 ГБ · анализ готов частично</span></span></button>
+              <button class="fileitem" data-name="HDV_0840.MP4" data-path="Видео\Камерные\HDV_0840.MP4" data-dur="03:47" data-res="1920×1080 · 25 fps" data-state="Vision готово · Audio частично · Semantic готово" data-avail="Доступен">
+                <span class="thumb g3"><span class="glyph">▶</span><span class="tc">03:47</span></span><span><span class="fn">HDV_0840.MP4</span><br><span class="fm">05.08 · 1,1 ГБ · ASR не завершён</span></span></button>
+              <button class="fileitem" data-name="HDV_1218.MP4" data-path="Видео\Камерные\HDV_1218.MP4" data-dur="05:31" data-res="1920×1080 · 25 fps" data-state="Vision готово · Audio готово · Semantic готово" data-avail="Изменён после анализа">
+                <span class="thumb g2"><span class="glyph">▶</span><span class="tc">05:31</span></span><span><span class="fn">HDV_1218.MP4</span><br><span class="fm">06.08 · 1,8 ГБ · fingerprint изменён</span></span></button>
+              <button class="fileitem" data-name="IMG_2041.MP4" data-path="Видео\Телефон\IMG_2041.MP4" data-dur="01:58" data-res="1280×720 · 25 fps" data-state="Не анализировался" data-avail="Доступен">
+                <span class="thumb g5"><span class="glyph">▶</span><span class="tc">01:58</span></span><span><span class="fn">IMG_2041.MP4</span><br><span class="fm">07.08 · 0,6 ГБ · без анализа</span></span></button>
+            </div>
+            <h4 class="ptitle" style="margin-top:12px">Коллекции</h4>
+            <button class="treeitem" data-goto="semantic">Лучшие кадры набережной · 12</button>
+            <button class="treeitem" data-goto="semantic">Люди и эмоции · 7</button>
+            <button class="treeitem" data-goto="montage">Кандидаты в фильм · 9</button>
+            <p class="small muted" style="margin:8px 2px 0">Просмотр и управление коллекциями — здесь. Наполнение — из Анализа и Semantic.</p>
+          </div>
+
+          <div class="proj-center">
+            <div class="panel" style="display:flex;flex-direction:column;flex:1;min-height:0">
+              <div class="row spread" style="margin-bottom:8px">
+                <b id="projPlayerName">HDV_0848.MP4</b>
+                <span class="small muted">предпросмотр загружен, воспроизведение не запущено</span>
+              </div>
+              <div class="player">
+                <div class="bgicons"></div>
+                <button class="playbtn" data-play title="Воспроизвести фрагмент (демо)">▶</button>
+                <div class="pbar"><div class="scrub"><i></i><b></b></div><span>00:47</span> / <span id="projDur">04:12</span></div>
+              </div>
+            </div>
+            <div class="panel">
+              <h4 class="ptitle">Сведения о файле</h4>
+              <div class="fieldgrid">
+                <div><div class="k">Имя / путь</div><span id="fiName">HDV_0848.MP4</span><br><span class="muted small" id="fiPath">Видео\Камерные\HDV_0848.MP4</span></div>
+                <div><div class="k">Длительность</div><span id="fiDur">04:12</span></div>
+                <div><div class="k">Разрешение / FPS</div><span id="fiRes">1920×1080 · 25 fps</span></div>
+                <div><div class="k">Доступность файла</div><span id="fiAvail">Доступен</span></div>
+                <div><div class="k">Состояние анализа</div><span id="fiState">Vision готово · Audio готово · Semantic частично</span></div>
+                <div><div class="k">Vision</div><span class="pill done">готово</span></div>
+                <div><div class="k">Audio (ASR + звук)</div><span class="pill done">готово</span></div>
+                <div><div class="k">Semantic</div><span class="pill part">частично</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= АНАЛИЗ ================= -->
+      <section class="screen" data-screen="analysis">
+        <div class="row spread">
+          <div class="row">
+            <b>Анализ — <span class="muted" id="analysisFileName">HDV_0848.MP4</span></b>
+            <span class="seg" role="tablist" aria-label="Вариант компоновки">
+              <button id="varABtn" class="active">Вариант A</button><button id="varBBtn">Вариант B</button>
+            </span>
+          </div>
+          <span class="small muted">Пять независимых дорожек синхронизированы по времени. Финальный выбор A/B — после сравнения.</span>
+        </div>
+
+        <div class="variant active" id="variantA">
+          <div class="a-wrap">
+            <div class="panel a-left scroll">
+              <h4 class="ptitle">Фрагменты материала</h4>
+              <button class="frag" data-frag><span class="thumb g1"><span class="tc">00:18</span></span><span><span class="fn">Набережная</span><br><span class="fm">00:00 – 00:18</span></span></button>
+              <button class="frag sel" data-frag><span class="thumb g3"><span class="tc">00:29</span></span><span><span class="fn">Люди у причала</span><br><span class="fm">00:18 – 00:47</span></span></button>
+              <button class="frag" data-frag><span class="thumb g2"><span class="tc">00:25</span></span><span><span class="fn">Лодка отходит</span><br><span class="fm">00:47 – 01:12</span></span></button>
+              <button class="frag" data-frag><span class="thumb g6"><span class="tc">00:26</span></span><span><span class="fn">Панорама неба</span><br><span class="fm">01:12 – 01:38</span></span></button>
+              <button class="frag" data-frag><span class="thumb g4"><span class="tc">00:27</span></span><span><span class="fn">Костёр на берегу</span><br><span class="fm">01:38 – 02:05</span></span></button>
+              <p class="small muted" style="margin:8px 2px">Курсор на шкале подсвечивает связанный фрагмент слева.</p>
+            </div>
+            <div class="panel a-player">
+              <div class="row spread" style="margin-bottom:6px"><b class="small">Компактный просмотр фрагмента</b><span class="small muted">только по ▶</span></div>
+              <div class="player"><div class="bgicons"></div><button class="playbtn" data-play title="▶ фрагмент">▶</button>
+                <div class="pbar"><div class="scrub"><i></i><b></b></div><span>00:47</span> / 04:12</div></div>
+            </div>
+            <div class="panel a-info scroll">
+              <div class="infogroup"><h4>Видео / Vision</h4><p><b>Люди у причала</b> · 00:18–00:47</p><p>Кадры: толпа у воды, мост на фоне. «Что видим» — ожидание отплытия.</p></div>
+              <div class="infogroup"><h4>Audio</h4><p><b>ASR:</b> «…отходим через пять минут, просьба подняться на борт»</p><p><b>Звук:</b> голоса толпы, чайки, вода у сходней.</p></div>
+              <div class="infogroup"><h4>Semantic</h4><p>Сцена S02 · готово. Связь: Vision и ASR подсвечены на шкале.</p>
+                <div class="row" style="margin-top:6px"><button class="btn btn-sm" data-goto="semantic">Открыть в Semantic</button><button class="btn btn-sm">+ В коллекцию</button></div></div>
+            </div>
+            <div class="panel a-timeline timeline" data-timeline></div>
+          </div>
+        </div>
+
+        <div class="variant" id="variantB">
+          <div class="b-wrap">
+            <div class="panel b-left scroll">
+              <h4 class="ptitle">Материалы проекта</h4>
+              <button class="treeitem sel">HDV_0848.MP4 · 04:12</button>
+              <button class="treeitem">HDV_0840.MP4 · 03:47</button>
+              <button class="treeitem">HDV_1218.MP4 · 05:31</button>
+              <button class="treeitem">IMG_2041.MP4 · 01:58</button>
+              <h4 class="ptitle" style="margin-top:12px">Повторный анализ</h4>
+              <p class="small muted">Отдельно, только с подтверждением:</p>
+              <div class="row" style="flex-wrap:wrap;margin-top:5px">
+                <button class="btn btn-sm">Vision</button><button class="btn btn-sm">Audio (ASR+звук)</button>
+                <button class="btn btn-sm">Semantic</button><button class="btn btn-sm">Полный анализ</button>
+              </div>
+              <p class="small muted" style="margin-top:8px">Результаты других типов сохраняются; замена — после полного успеха стадии.</p>
+            </div>
+            <div class="panel b-player">
+              <div class="row spread" style="margin-bottom:6px"><b class="small">Компактный просмотр</b><span class="small muted">один фрагмент · без AI</span></div>
+              <div class="player"><div class="bgicons"></div><button class="playbtn" data-play title="▶ фрагмент">▶</button>
+                <div class="pbar"><div class="scrub"><i></i><b></b></div><span>00:47</span> / 04:12</div></div>
+            </div>
+            <div class="panel b-info scroll">
+              <div class="infogroup"><h4>Видео / Vision</h4><p><b>Люди у причала</b> · 00:18–00:47</p><p>Кадры: толпа у воды, мост на фоне.</p></div>
+              <div class="infogroup"><h4>Audio</h4><p><b>ASR:</b> «…отходим через пять минут…»</p><p><b>Звук:</b> голоса, чайки, вода.</p></div>
+              <div class="infogroup"><h4>Semantic</h4><p>Сцена S02 · готово</p>
+                <div class="row" style="margin-top:6px"><button class="btn btn-sm" data-goto="semantic">В Semantic</button></div></div>
+            </div>
+            <div class="panel b-timeline timeline" data-timeline></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SEMANTIC ================= -->
+      <section class="screen" data-screen="semantic">
+        <div class="sem-grid">
+          <div class="panel scroll">
+            <h4 class="ptitle">Библиотека сцен</h4>
+            <button class="treeitem sel">Все сцены проекта</button>
+            <button class="treeitem">HDV_0848.MP4 · 6 сцен</button>
+            <button class="treeitem">HDV_1218.MP4 · 8 сцен</button>
+            <h4 class="ptitle" style="margin-top:12px">Коллекции</h4>
+            <button class="treeitem">Лучшие кадры набережной</button>
+            <button class="treeitem">Люди и эмоции</button>
+            <h4 class="ptitle" style="margin-top:12px">Smart Bins</h4>
+            <button class="treeitem">Костры и вечерние · 4</button>
+            <button class="treeitem">Речь крупным планом · 6</button>
+            <button class="btn btn-sm" style="margin-top:8px">+ Создать Smart Bin</button>
+            <p class="small muted" style="margin-top:8px">Smart Bins — динамические фильтры без копирования сцен <span class="badge-pre">конструктор предварительный</span></p>
+          </div>
+
+          <div class="panel" style="display:flex;flex-direction:column">
+            <div class="row" style="margin-bottom:9px;flex-wrap:wrap">
+              <input id="semSearch" placeholder="Поиск по сценам…" style="flex:1;min-width:150px">
+              <select aria-label="Фильтр состояния"><option>Все состояния</option><option>Готово</option><option>Частично</option><option>Ожидает</option><option>Ошибка</option></select>
+              <select aria-label="Сортировка"><option>По времени источника</option><option>По названию</option><option>По длительности</option></select>
+            </div>
+            <div class="scroll" style="flex:1">
+              <div class="gallery" id="semGallery">
+                <button class="card" data-title="Открывающий план набережной" data-time="00:00 – 00:18 · 18 с" data-desc="Общий план набережной ранним утром, мост и вода." data-vis="Кадры: пустая набережная, чайки, мост." data-aud="ASR: нет речи. Звук: вода, редкие чайки." data-sem="Вводная сцена; задаёт место и время." data-state="готово">
+                  <span class="thumb g1"><span class="glyph">▶</span><span class="tc">00:18</span></span><span class="ct">Открывающий план набережной</span><br><span class="cm">00:00 – 00:18 · HDV_0848</span><div class="cd">Общий план набережной ранним утром, мост и вода.</div><span class="pill done">готово</span><span class="badges"><span class="pill">Кандидаты в фильм</span></span></button>
+                <button class="card sel" data-title="Люди у причала" data-time="00:18 – 00:47 · 29 с" data-desc="Толпа ожидает отплытия у причала." data-vis="Кадры: люди у воды, мост на фоне, оживление." data-aud="ASR: «…отходим через пять минут…». Звук: голоса, чайки." data-sem="Подготовка к отплытию; ожидание и движение." data-state="готово">
+                  <span class="thumb g3"><span class="glyph">▶</span><span class="tc">00:29</span></span><span class="ct">Люди у причала</span><br><span class="cm">00:18 – 00:47 · HDV_0848</span><div class="cd">Толпа ожидает отплытия у причала.</div><span class="pill done">готово</span><span class="badges"><span class="pill">Люди и эмоции</span><span class="pill">Smart: речь</span></span></button>
+                <button class="card" data-title="Лодка отходит от берега" data-time="00:47 – 01:12 · 25 с" data-desc="Лодка отталкивается от причала и уходит в центр канала." data-vis="Кадры: борт лодки, кормовой след, руки на канате." data-aud="ASR: редкие реплики. Звук: мотор, всплески." data-sem="Действие начинается; переход от ожидания к пути." data-state="готово частично">
+                  <span class="thumb g2"><span class="glyph">▶</span><span class="tc">00:25</span></span><span class="ct">Лодка отходит от берега</span><br><span class="cm">00:47 – 01:12 · HDV_0848</span><div class="cd">Лодка отталкивается от причала и уходит в центр канала.</div><span class="pill part">готово частично</span></button>
+                <button class="card" data-title="Панорама воды и неба" data-time="01:12 – 01:38 · 26 с" data-desc="Медленная панорама воды, облака и далёкий берег." data-vis="Кадры: вода крупно, небо, берег вдалеке." data-aud="ASR: нет. Звук: ветер, плеск." data-sem="Ожидает Semantic-обработки." data-state="ожидает обработки">
+                  <span class="thumb g6"><span class="glyph">▶</span><span class="tc">00:26</span></span><span class="ct">Панорама воды и неба</span><br><span class="cm">01:12 – 01:38 · HDV_0848</span><div class="cd">Медленная панорама воды, облака и далёкий берег.</div><span class="pill wait">ожидает</span></button>
+                <button class="card" data-title="Костёр на берегу" data-time="01:38 – 02:05 · 27 с" data-desc="Вечерний костёр, люди сидят полукругом у огня." data-vis="Кадры: пламя крупно, лица в полутьме, искры." data-aud="ASR: тихие рассказы. Звук: треск костра." data-sem="Тепло и завершённость дня; ключевой образ финала." data-state="готово">
+                  <span class="thumb g4"><span class="glyph">▶</span><span class="tc">00:27</span></span><span class="ct">Костёр на берегу</span><br><span class="cm">01:38 – 02:05 · HDV_0848</span><div class="cd">Вечерний костёр, люди сидят полукругом у огня.</div><span class="pill done">готово</span><span class="badges"><span class="pill">Лучшие кадры</span><span class="pill">Smart: костры</span></span></button>
+                <button class="card" data-title="Причал на рассвете" data-time="00:31 – 00:58 · 27 с" data-desc="Рассвет на причале, лодки в тумане." data-vis="Кадры: туман, силуэты лодок, вода." data-aud="ASR: нет. Звук: тишина, далёкие чайки." data-sem="Тихая вводная сцена другого материала." data-state="готово">
+                  <span class="thumb g5"><span class="glyph">▶</span><span class="tc">00:27</span></span><span class="ct">Причал на рассвете</span><br><span class="cm">00:31 – 00:58 · HDV_1218</span><div class="cd">Рассвет на причале, лодки в тумане. Файл изменён после анализа.</div><span class="pill done">готово</span></button>
+                <button class="card" data-title="Воздушный змей над поляной" data-time="02:05 – 02:31 · 26 с" data-desc="Дети запускают воздушного змея на поляне." data-vis="Кадры появятся после Vision." data-aud="—" data-sem="Не анализировалась." data-state="не анализировалась">
+                  <span class="thumb g5"><span class="glyph">▶</span><span class="tc">00:26</span></span><span class="ct">Воздушный змей над поляной</span><br><span class="cm">02:05 – 02:31 · HDV_0848</span><div class="cd">Дети запускают воздушного змея на поляне.</div><span class="pill">не анализировалась</span></button>
+                <button class="card" data-title="Спуск к воде" data-time="02:31 – 02:52 · 21 с" data-desc="Камера спускается по ступеням к воде." data-vis="—" data-aud="—" data-sem="Ошибка агрегации: тайм-аут модели." data-state="ошибка">
+                  <span class="thumb g2"><span class="glyph">▶</span><span class="tc">00:21</span></span><span class="ct">Спуск к воде</span><br><span class="cm">02:31 – 02:52 · HDV_0848</span><div class="cd">Камера спускается по ступеням к воде.</div><span class="pill err">ошибка</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel scroll">
+            <div class="thumb g3" style="width:100%;height:118px"><span class="glyph">▶</span><span class="tc">00:29</span></div>
+            <h3 id="semTitle" style="margin:9px 0 2px;font-size:15px">Люди у причала</h3>
+            <div class="muted small" id="semTime">00:18 – 00:47 · 29 с</div>
+            <p id="semDesc" style="margin:7px 0">Толпа ожидает отплытия у причала.</p>
+            <div class="infogroup"><h4>Визуальные события</h4><p id="semVis">Кадры: люди у воды, мост на фоне, оживление.</p></div>
+            <div class="infogroup"><h4>Аудиособытия</h4><p id="semAud">ASR: «…отходим через пять минут…». Звук: голоса, чайки.</p></div>
+            <div class="infogroup"><h4>Semantic</h4><p id="semSem">Подготовка к отплытию; ожидание и движение.</p>
+              <div class="mscale"><span class="seg1 blk-vision" style="left:2%;width:44%">Vision</span><span class="seg1 blk-asr" style="left:48%;width:26%">ASR</span><span class="seg1 blk-sound" style="left:76%;width:20%">звук</span></div>
+              <p class="small">Состояние: <span class="pill done" id="semState">готово</span></p></div>
+            <div class="row" style="flex-wrap:wrap;margin-top:9px">
+              <button class="btn btn-sm btn-primary">+ В коллекцию</button>
+              <button class="btn btn-sm" data-goto="montage">+ В монтажный план</button>
+            </div>
+            <div class="infogroup"><h4>Ручная коррекция <span class="badge-pre">overlay, AI неизменен</span></h4>
+              <div class="row" style="flex-wrap:wrap">
+                <button class="btn btn-sm">Объединить с соседней</button>
+                <button class="btn btn-sm">Разделить…</button>
+                <button class="btn btn-sm">Перенести событие</button>
+                <button class="btn btn-sm">↶</button><button class="btn btn-sm">↷</button>
+              </div>
+              <p class="small">События, интервалы и ручные названия сохраняются; повторный анализ правки не уничтожает.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= МОНТАЖ ================= -->
+      <section class="screen" data-screen="montage">
+        <div class="mont-top">
+          <div class="panel scroll">
+            <h4 class="ptitle">Источники</h4>
+            <h4 class="ptitle" style="margin-top:2px">Папки</h4>
+            <button class="srcitem sel" data-folder="Папка «Камерные исходники»" data-dbl>▸ Камерные исходники</button>
+            <button class="srcitem" data-folder="Папка «Телефон»" data-dbl>▸ Телефон</button>
+            <h4 class="ptitle" style="margin-top:10px">Коллекции</h4>
+            <button class="srcitem" data-folder="Коллекция «Лучшие кадры набережной»" data-dbl>Лучшие кадры набережной · 12</button>
+            <button class="srcitem" data-folder="Коллекция «Люди и эмоции»" data-dbl>Люди и эмоции · 7</button>
+            <h4 class="ptitle" style="margin-top:10px">Smart Bins</h4>
+            <button class="srcitem" data-folder="Smart Bin «Костры и вечерние»" data-dbl>Костры и вечерние · 4</button>
+            <button class="srcitem" data-folder="Smart Bin «Речь крупным планом»" data-dbl>Речь крупным планом · 6</button>
+            <p class="small muted" style="margin:9px 2px 0">Двойной щелчок по папке открывает её содержимое в галерее.</p>
+          </div>
+          <div class="panel" style="display:flex;flex-direction:column;position:relative">
+            <div class="row spread" style="margin-bottom:8px;flex-wrap:wrap">
+              <b id="galleryTitle">Папка «Камерные исходники»</b>
+              <span class="row">
+                <input placeholder="Поиск сцен…" style="width:140px">
+                <span class="small muted" id="selCount">Выбрано: 0</span>
+                <button class="btn btn-sm btn-primary" id="addToPlanBtn">Добавить выбранные в план</button>
+              </span>
+            </div>
+            <div class="scroll" style="flex:1">
+              <div class="gallery" id="montGallery">
+                <button class="gcard" data-scene><span class="thumb g1"><span class="glyph">▶</span><span class="tc">00:18</span></span><span class="ct">Открывающий план набережной</span><br><span class="cm">00:00–00:18 · HDV_0848</span></button>
+                <button class="gcard" data-scene><span class="thumb g3"><span class="glyph">▶</span><span class="tc">00:29</span></span><span class="ct">Люди у причала</span><br><span class="cm">00:18–00:47 · HDV_0848</span></button>
+                <button class="gcard" data-scene><span class="thumb g2"><span class="glyph">▶</span><span class="tc">00:25</span></span><span class="ct">Лодка отходит от берега</span><br><span class="cm">00:47–01:12 · HDV_0848</span></button>
+                <button class="gcard" data-scene><span class="thumb g4"><span class="glyph">▶</span><span class="tc">00:27</span></span><span class="ct">Костёр на берегу</span><br><span class="cm">01:38–02:05 · HDV_0848</span></button>
+                <button class="gcard" data-scene><span class="thumb g5"><span class="glyph">▶</span><span class="tc">00:27</span></span><span class="ct">Причал на рассвете</span><br><span class="cm">00:31–00:58 · HDV_1218</span></button>
+                <button class="gcard" data-scene><span class="thumb g6"><span class="glyph">▶</span><span class="tc">00:26</span></span><span class="ct">Панорама воды и неба</span><br><span class="cm">01:12–01:38 · HDV_0848</span></button>
+              </div>
+            </div>
+            <div class="ctxmenu" id="ctxMenu">
+              <button data-ctx="Показать в проекте">Показать в проекте</button>
+              <button data-ctx="Показать в анализе">Показать в анализе</button>
+              <button data-ctx="Показать в Semantic">Показать в Semantic</button>
+              <div class="sep"></div>
+              <button data-ctx="Повторный анализ Vision">Повторный анализ Vision…</button>
+              <button data-ctx="Повторный анализ Audio">Повторный анализ Audio…</button>
+              <button data-ctx="Повторный анализ Semantic">Повторный анализ Semantic…</button>
+              <div class="sep"></div>
+              <button data-ctx="В коллекцию">Добавить в коллекцию…</button>
+              <button data-ctx="В план">Добавить в монтажный план</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mont-bottom">
+          <div class="panel scroll">
+            <div class="plan">
+              <div class="plan-head"><span class="pn">План 1 · «Открытие»</span><span class="pm">3 фрагмента · 1:14</span><span class="sp" style="flex:1"></span><button class="btn btn-sm">+ План</button><button class="btn btn-sm">↶</button><button class="btn btn-sm">↷</button></div>
+              <div class="seq">
+                <button class="inst" data-title="Открывающий план набережной" data-src="HDV_0848.MP4 · 00:00–00:18" data-note="" data-label="без метки"><span class="thumb g1"><span class="tc">00:18</span></span><span class="it">Открывающий план</span><br><span class="im">HDV_0848 · 00:18</span></button>
+                <button class="inst sel" data-title="Люди у причала" data-src="HDV_0848.MP4 · 00:18–00:47" data-note="Держать шум толпы на первом плане" data-label="жёлтая"><span class="thumb g3"><span class="tc">00:29</span></span><span class="it"><span class="ldot" style="background:var(--amber)"></span>Люди у причала</span><br><span class="im">HDV_0848 · 00:29</span></button>
+                <button class="inst" data-title="Костёр на берегу" data-src="HDV_0848.MP4 · 01:38–02:05" data-note="" data-label="зелёная"><span class="thumb g4"><span class="tc">00:27</span></span><span class="it"><span class="ldot" style="background:var(--green)"></span>Костёр на берегу</span><br><span class="im">HDV_0848 · 00:27</span></button>
+              </div>
+            </div>
+            <div class="plan">
+              <div class="plan-head"><span class="pn">План 2 · «Кульминация»</span><span class="pm">4 фрагмента · 1:48 · с повторами</span></div>
+              <div class="seq">
+                <span class="sepbar" style="border-top-color:var(--blue)" title="Разделитель группы (не экспортируется)"><span>Утро</span></span>
+                <button class="inst repeat" data-title="Костёр на берегу" data-src="HDV_0848.MP4 · 01:38–02:05" data-note="Повтор сцены из Плана 1; здесь — кульминация" data-label="зелёная"><span class="thumb g4"><span class="tc">00:27</span></span><span class="it"><span class="ldot" style="background:var(--green)"></span>Костёр · повтор</span><br><span class="im">HDV_0848 · 00:27</span></button>
+                <button class="inst" data-title="Лодка отходит от берега" data-src="HDV_0848.MP4 · 00:47–01:12" data-note="" data-label="без метки"><span class="thumb g2"><span class="tc">00:25</span></span><span class="it">Лодка отходит</span><br><span class="im">HDV_0848 · 00:25</span></button>
+                <span class="sepbar" style="border-top-color:var(--amber)" title="Разделитель группы (не экспортируется)"><span>День</span></span>
+                <button class="inst" data-title="Причал на рассвете" data-src="HDV_1218.MP4 · 00:31–00:58" data-note="" data-label="синяя"><span class="thumb g5"><span class="tc">00:27</span></span><span class="it"><span class="ldot" style="background:var(--blue)"></span>Причал на рассвете</span><br><span class="im">HDV_1218 · 00:27</span></button>
+                <button class="inst repeat" data-title="Люди у причала" data-src="HDV_0848.MP4 · 00:18–00:47" data-note="Повтор из Плана 1" data-label="жёлтая"><span class="thumb g3"><span class="tc">00:29</span></span><span class="it"><span class="ldot" style="background:var(--amber)"></span>Люди у причала · повтор</span><br><span class="im">HDV_0848 · 00:29</span></button>
+              </div>
+            </div>
+            <p class="small muted">Переходы между клипами не показываются. Границы исходных сцен не редактируются. Drag из галереи — <span class="badge-pre">предварительная механика</span>; обязательный путь — выбор + кнопки/меню.</p>
+          </div>
+          <div class="panel props scroll">
+            <h4 class="ptitle">Выбранный экземпляр</h4>
+            <b id="propTitle">Люди у причала</b>
+            <div class="k">Источник</div><div id="propSrc">HDV_0848.MP4 · 00:18–00:47</div>
+            <div class="k">Границы в исходнике неизменны; обрезка — в редакторе</div>
+            <div class="k">Заметка экземпляра</div>
+            <textarea id="propNote">Держать шум толпы на первом плане</textarea>
+            <div class="k">Метка <span class="badge-pre">одна на экземпляр</span></div>
+            <div id="propLabel"><span class="ldot" style="background:var(--amber)"></span>жёлтая</div>
+            <div class="k">Мини-просмотр</div>
+            <div class="mscale"><span class="seg1 blk-video" style="left:2%;width:96%">00:18 — 00:47</span></div>
+            <div class="row"><button class="btn btn-sm" data-play>▶</button><button class="btn btn-sm">❚❚</button><button class="btn btn-sm">■</button><span class="small muted">один фрагмент</span></div>
+            <p class="small muted" style="margin-top:8px">Автосохранение после завершённых действий. Ошибки сохранения — в нижнюю панель.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ЭКСПОРТ ================= -->
+      <section class="screen" data-screen="export">
+        <div class="exp-grid">
+          <div class="exp-col">
+            <div class="panel">
+              <h4 class="ptitle">1 · Выбор видеоредактора</h4>
+              <button class="radio-card sel"><span class="rd"></span><span><b>DaVinci Resolve</b><br><span class="small muted">доступен · снимок проекта получен</span></span></button>
+              <button class="radio-card" disabled title="Будущий адаптер"><span class="rd"></span><span><b>Premiere Pro</b> <span class="badge-pre">будущий адаптер</span><br><span class="small muted">интеграция не реализована</span></span></button>
+            </div>
+            <div class="panel">
+              <h4 class="ptitle">2 · Режим передачи проекта</h4>
+              <button class="radio-card sel"><span class="rd"></span><span><b>Один проект редактора</b><br><span class="small muted">все монтажные планы — отдельными таймлайнами</span></span></button>
+              <button class="radio-card"><span class="rd"></span><span><b>Отдельный проект на план</b><br><span class="small muted">по одному проекту редактора для каждого плана</span></span></button>
+            </div>
+            <div class="panel">
+              <h4 class="ptitle">3 · Параметры проекта</h4>
+              <div class="setrow"><span class="grow">Разрешение и соотношение</span><span class="pill">авто · 1920×1080 по источникам</span></div>
+              <div class="setrow"><span class="grow">Частота кадров (FPS)</span><span class="pill">авто · 25 по умолчанию</span><button class="btn btn-sm">Изменить вручную</button></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">VideoPilot рендер не выполняет</span><span class="pill">финальный рендер — в редакторе</span></div>
+            </div>
+          </div>
+
+          <div class="exp-col">
+            <div class="panel">
+              <h4 class="ptitle">4 · Проверка исходных файлов</h4>
+              <div class="setrow"><span class="grow">HDV_0848.MP4 — доступен</span><span class="pill done">ok</span></div>
+              <div class="setrow"><span class="grow">HDV_1218.MP4 — <b>изменён после анализа</b> (fingerprint)</span><span class="pill part">изменён</span></div>
+              <div class="row" style="margin-top:9px;flex-wrap:wrap">
+                <span class="small muted">Действие при проблеме:</span>
+                <button class="btn btn-sm">Отменить передачу</button>
+                <button class="btn btn-sm">Передать как offline media</button>
+              </div>
+              <p class="small muted" style="margin:6px 0 0">Частичный проект не создаётся: offline media сохраняет план, ссылки, порядок и структуру целиком. Используются только исходники из планов; Bin-структура — по исходным папкам и файлам, без копирования исходников.</p>
+            </div>
+            <div class="panel" style="flex:1">
+              <h4 class="ptitle">5 · Сводка по планам и клипам</h4>
+              <table class="sumtable">
+                <tr><td>Монтажных планов</td><td><b>2</b> («Открытие», «Кульминация»)</td></tr>
+                <tr><td>Фрагментов (экземпляров)</td><td><b>7</b> · из них повторяющихся сцен: 2</td></tr>
+                <tr><td>Общая длительность</td><td><b>3:02</b> (1:14 + 1:48)</td></tr>
+                <tr><td>Режим передачи</td><td>один проект редактора, все планы таймлайнами</td></tr>
+                <tr><td>Предполагаемые разрешение / FPS</td><td>1920×1080 / 25 fps (авто по источникам)</td></tr>
+                <tr><td>Проблемные источники</td><td><span style="color:var(--amber)">1 изменён: HDV_1218.MP4</span></td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row" style="flex-wrap:wrap">
+            <b class="small">6 · Папка назначения:</b>
+            <input value="D:\VideoPilot_Export\Набережная_2026" style="flex:1;min-width:220px" aria-label="Папка назначения">
+            <button class="btn">Обзор…</button>
+            <span style="flex:1"></span>
+            <button class="btn">Открыть / запустить редактор</button>
+            <button class="btn btn-primary" id="transferBtn">Передать проект</button>
+          </div>
+          <p class="small muted" style="margin:5px 0 0">Запуск редактора и передача проекта — раздельные действия. При передаче редактор автоматически не запускается.</p>
+        </div>
+      </section>
+
+      <!-- ================= НАСТРОЙКИ ================= -->
+      <section class="screen" data-screen="settings">
+        <div class="set-grid">
+          <div class="panel scroll">
+            <h4 class="ptitle">Группы настроек</h4>
+            <button class="treeitem sel" data-sgroup="models">Модели и AI</button>
+            <button class="treeitem" data-sgroup="perf">Производительность</button>
+            <button class="treeitem" data-sgroup="analysis">Анализ</button>
+            <button class="treeitem" data-sgroup="interface">Интерфейс</button>
+            <button class="treeitem" data-sgroup="storage">Проект и хранилище</button>
+            <button class="treeitem" data-sgroup="integrations">Интеграции</button>
+            <button class="treeitem" data-sgroup="general">Общие настройки</button>
+            <p class="small muted" style="margin-top:10px">Элементы, помеченные «предварительно», ещё не реализованы как действующие механизмы.</p>
+          </div>
+
+          <div class="panel scroll">
+            <div class="sgroup active" data-group="models">
+              <div class="row spread"><h4 class="ptitle" style="margin:0">Модели и AI · единый список Ollama</h4><button class="btn btn-sm">Найти доступные</button></div>
+              <table class="models" style="margin-top:8px">
+                <tr><th>Модель</th><th>Назначения</th><th>На диске</th><th>RAM в памяти</th><th>Состояние</th><th>Действия</th></tr>
+                <tr><td><b>moondream:1.8b</b></td><td>Vision</td><td>1,1 ГБ</td><td>—</td><td><span class="pill">не загружена</span></td><td><button class="btn btn-sm">Загрузить</button> <button class="btn btn-sm">📌 Закрепить</button></td></tr>
+                <tr><td><b>qwen3:4b</b></td><td>Semantic</td><td>2,5 ГБ</td><td>2,4 ГБ</td><td><span class="pill done">работает</span></td><td><button class="btn btn-sm">Выгрузить из памяти</button> <button class="btn btn-sm">📌 Закрепить</button></td></tr>
+                <tr><td><b>qwen3:1.7b</b></td><td>Перевод</td><td>1,0 ГБ</td><td>—</td><td><span class="pill wait">ожидает</span></td><td><button class="btn btn-sm">Загрузить</button> <button class="btn btn-sm">📌 Закрепить</button></td></tr>
+              </table>
+              <p class="small muted">Одна модель может иметь несколько назначений. «Выгрузить из памяти» не удаляет модель с диска. Активную и закреплённые модели автоматически не выгружать; назначенную модель молча не заменять. Список демонстрационный.</p>
+            </div>
+
+            <div class="sgroup" data-group="perf">
+              <h4 class="ptitle">Производительность · профили</h4>
+              <div class="row" style="flex-wrap:wrap">
+                <button class="btn btn-sm">Экономичный</button><button class="btn btn-sm">Сбалансированный</button>
+                <button class="btn btn-sm">Производительный</button><button class="btn btn-sm">Пользовательский</button>
+                <button class="btn btn-sm btn-primary">Авто</button>
+              </div>
+              <p class="small muted" style="margin:7px 0">Профиль применяется только с согласия пользователя; ручной выбор сохраняется, возможен возврат к «Авто». <span class="badge-pre">реализация — Этап 5</span></p>
+              <div class="setrow"><span class="grow">Лимит RAM с обязательным резервом для Windows и других приложений</span><span class="badge-pre">диапазон предварительный</span></div>
+              <div class="setrow"><span class="grow">Параллельность анализа</span><span class="small muted">тяжёлые модели — строго последовательно</span></div>
+              <div class="setrow"><span class="grow">Выбор моделей (Vision / Semantic / Audio / перевод)</span><span class="small muted">см. «Модели и AI»</span></div>
+              <div class="setrow"><span class="grow">Управление моделями: автозагрузка, автовыгрузка неактивных незакреплённых по таймеру</span><span class="switch on"></span></div>
+              <div class="setrow"><span class="grow">Интенсивность Vision</span><span class="badge-pre">значение предварительное</span></div>
+              <div class="setrow"><span class="grow">Размер пакетов</span><span class="badge-pre">значение предварительное</span></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">GPU</span><span class="badge-pre">диапазон предварительный</span></div>
+              <p class="small muted">При нехватке памяти задача ожидает с видимой причиной и отменой ожидания; приоритет — стабильность системы.</p>
+            </div>
+
+            <div class="sgroup" data-group="analysis">
+              <h4 class="ptitle">Анализ</h4>
+              <div class="setrow"><span class="grow">Параметры видеоанализа и Vision (таймауты, лимиты кадров)</span><span class="badge-pre">предварительно</span></div>
+              <div class="setrow"><span class="grow">Параметры аудио: ASR и события звука</span><span class="badge-pre">предварительно</span></div>
+              <div class="setrow"><span class="grow">Повторный анализ — отдельно Vision / Audio / Semantic / полный, только с подтверждением</span><button class="btn btn-sm">Настроить</button></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">Очередь пакетного анализа: последовательно по одному материалу, отмена не начатых</span><span class="switch on"></span></div>
+            </div>
+
+            <div class="sgroup" data-group="interface">
+              <h4 class="ptitle">Интерфейс</h4>
+              <div class="setrow"><span class="grow">Масштаб интерфейса</span><span class="badge-pre">предварительно</span></div>
+              <div class="setrow"><span class="grow">Размер миниатюр и плотность галерей</span><span class="badge-pre">предварительно</span></div>
+              <div class="setrow"><span class="grow">Предпросмотр только по явному ▶, один фрагмент</span><span class="switch on"></span></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">Рабочие области разделов: постоянные верхняя/нижняя панели и левая навигация</span><span class="switch on"></span></div>
+            </div>
+
+            <div class="sgroup" data-group="storage">
+              <h4 class="ptitle">Проект и хранилище</h4>
+              <div class="setrow"><span class="grow">Расположение проекта и базы данных</span><span class="pill">текущий проект</span></div>
+              <div class="setrow"><span class="grow">Кэш кадров и миниатюр</span><button class="btn btn-sm">Показать</button></div>
+              <div class="setrow"><span class="grow">Пользовательские данные приложения</span><button class="btn btn-sm">Показать</button></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">Временные файлы и фрагменты предпросмотра</span><span class="badge-pre">очистка предварительная</span></div>
+            </div>
+
+            <div class="sgroup" data-group="integrations">
+              <h4 class="ptitle">Интеграции</h4>
+              <div class="setrow"><span class="grow">Ollama — локальный сервер моделей, приложение его не запускает</span><span class="pill done">доступна</span></div>
+              <div class="setrow"><span class="grow">DaVinci Resolve — передача проектов и таймлайнов</span><span class="pill done">доступен</span></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">Premiere Pro</span><span class="badge-pre">будущий адаптер, не реализован</span></div>
+            </div>
+
+            <div class="sgroup" data-group="general">
+              <h4 class="ptitle">Общие настройки</h4>
+              <div class="setrow"><span class="grow">Автосохранение после завершённых действий</span><span class="switch on"></span></div>
+              <div class="setrow"><span class="grow">Подтверждения повторного анализа и очистки планов</span><span class="switch on"></span></div>
+              <div class="setrow"><span class="grow">Уведомления о завершении и ошибках операций</span><span class="switch on"></span></div>
+              <div class="setrow" style="border-bottom:none"><span class="grow">Журнал событий и ошибок</span><button class="btn btn-sm">Открыть журнал</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- нижняя постоянная панель -->
+  <footer class="bottombar">
+    <div class="bb-row">
+      <span class="bb-op" id="bottomOp"><b>Vision-анализ:</b> <span class="sub">HDV_0848.MP4 · описания кадров, этап 2 из 3</span></span>
+      <span class="progress" aria-label="Прогресс 42%"><i></i></span><span class="small muted">42%</span>
+      <button class="mini" id="bbStop" title="Остановить текущую операцию">■</button>
+      <button class="mini" title="Монитор процессов">☰ Процессы</button>
+      <span class="bb-dots">
+        <span title="Vision: работает"><span class="dot ok"></span>Vision</span>
+        <span title="Audio: готово"><span class="dot ok"></span>Audio</span>
+        <span title="Semantic: ожидает"><span class="dot warn"></span>Semantic</span>
+      </span>
+    </div>
+    <div class="bb-warn">Предупреждение: HDV_1218.MP4 изменён после анализа — проверьте перед экспортом.</div>
+  </footer>
+</div>
+
+<script>
+var bottomOp = document.getElementById('bottomOp');
+function setBottom(html){ bottomOp.innerHTML = html; }
+
+/* переключение экранов */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.dataset.screen === id); });
+  document.querySelectorAll('.navbtn').forEach(function(b){ b.classList.toggle('active', b.dataset.go === id); });
+}
+document.querySelectorAll('.navbtn').forEach(function(b){ b.addEventListener('click', function(){ showScreen(b.dataset.go); }); });
+document.querySelectorAll('[data-goto]').forEach(function(el){ el.addEventListener('click', function(){ showScreen(el.dataset.goto); }); });
+
+/* Анализ: варианты A/B */
+function showVariant(v){
+  document.getElementById('variantA').classList.toggle('active', v === 'A');
+  document.getElementById('variantB').classList.toggle('active', v === 'B');
+  document.getElementById('varABtn').classList.toggle('active', v === 'A');
+  document.getElementById('varBBtn').classList.toggle('active', v === 'B');
+}
+document.getElementById('varABtn').addEventListener('click', function(){ showVariant('A'); });
+document.getElementById('varBBtn').addEventListener('click', function(){ showVariant('B'); });
+document.querySelectorAll('[data-frag]').forEach(function(f){
+  f.addEventListener('click', function(){
+    document.querySelectorAll('[data-frag]').forEach(function(x){ x.classList.remove('sel'); });
+    f.classList.add('sel');
+  });
+});
+
+/* таймлайны: одинаковые демо-данные для обоих вариантов */
+var tracks = [
+  ['VIDEO', 'blk-video', [[0,7.1,''],[7.1,11.1,'Люди у причала'],[18.3,20.6,'Лодка'],[38.9,21,'Панорама'],[59.9,21.4,'Костёр'],[81.3,18.7,'']]],
+  ['VISION', 'blk-vision', [[2,3,'V'],[12,3.5,'V'],[22,2.5,'V'],[33,3,'V'],[45,3.5,'V'],[57,3,'V']]],
+  ['ASR', 'blk-asr', [[8,6,'«…отходим через пять минут…»'],[27,5,'«…держите канат…»'],[49,6,'«…тихонько у костра…»']]],
+  ['SOUND', 'blk-sound', [[0,24,'вода · чайки'],[39,16,'плеск · ветер'],[60,14,'треск костра']]],
+  ['SEMANTIC', 'blk-sem', [[0,7.1,'S01'],[7.1,11.1,'S02 Люди у причала'],[18.3,20.6,'S03 Лодка'],[38.9,21,'S04 ожидает']]]
+];
+document.querySelectorAll('[data-timeline]').forEach(function(tl){
+  var html = '<div class="tl-head"><b class="small">Временная шкала · HDV_0848.MP4</b><span class="sp"></span>' +
+    '<span class="small muted">колесо — общий зум · перетаскивание — панорама</span>' +
+    '<button class="btn btn-sm">Показать весь материал</button></div>' +
+    '<div class="ruler"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:00</span><span>4:12</span></div>';
+  tracks.forEach(function(tr){
+    html += '<div class="track"><span class="tracklabel">' + tr[0] + '</span><div class="tracklane"><span class="cursor" style="left:19%"></span>';
+    tr[2].forEach(function(b, i){
+      var sel = (tr[0] === 'SEMANTIC' && i === 1) || (tr[0] === 'VISION' && i === 2) ? ' sel' : '';
+      html += '<span class="blk ' + tr[1] + sel + '" style="left:' + b[0] + '%;width:' + b[1] + '%">' + b[2] + '</span>';
+    });
+    if (tr[0] === 'SEMANTIC') html += '<span class="blk blk-empty" style="left:60%;width:39.5%">нет Semantic-данных после 02:31</span>';
+    html += '</div></div>';
+  });
+  tl.innerHTML = html;
+});
+
+/* Проект: выбор файла и вид списка */
+document.querySelectorAll('.fileitem').forEach(function(f){
+  f.addEventListener('click', function(){
+    document.querySelectorAll('.fileitem').forEach(function(x){ x.classList.remove('sel'); });
+    f.classList.add('sel');
+    document.getElementById('projPlayerName').textContent = f.dataset.name;
+    document.getElementById('projDur').textContent = f.dataset.dur;
+    document.getElementById('fiName').textContent = f.dataset.name;
+    document.getElementById('fiPath').textContent = f.dataset.path;
+    document.getElementById('fiDur').textContent = f.dataset.dur;
+    document.getElementById('fiRes').textContent = f.dataset.res;
+    document.getElementById('fiAvail').textContent = f.dataset.avail;
+    document.getElementById('fiState').textContent = f.dataset.state;
+    setBottom('<b>Предпросмотр:</b> <span class="sub">' + f.dataset.name + ' загружен, воспроизведение не запущено (демо)</span>');
+  });
+});
+document.getElementById('vListBtn').addEventListener('click', function(){ document.getElementById('fileList').classList.remove('grid-mode'); });
+document.getElementById('vGridBtn').addEventListener('click', function(){ document.getElementById('fileList').classList.add('grid-mode'); });
+
+/* Semantic: выбор карточки */
+document.querySelectorAll('#semGallery .card').forEach(function(c){
+  c.addEventListener('click', function(){
+    document.querySelectorAll('#semGallery .card').forEach(function(x){ x.classList.remove('sel'); });
+    c.classList.add('sel');
+    document.getElementById('semTitle').textContent = c.dataset.title;
+    document.getElementById('semTime').textContent = c.dataset.time;
+    document.getElementById('semDesc').textContent = c.dataset.desc;
+    document.getElementById('semVis').textContent = c.dataset.vis;
+    document.getElementById('semAud').textContent = c.dataset.aud;
+    document.getElementById('semSem').textContent = c.dataset.sem;
+    var st = document.getElementById('semState');
+    st.textContent = c.dataset.state;
+    st.className = 'pill ' + (c.dataset.state === 'готово' ? 'done' : c.dataset.state === 'ошибка' ? 'err' : c.dataset.state.indexOf('частично') >= 0 ? 'part' : c.dataset.state.indexOf('ожидает') >= 0 ? 'wait' : '');
+  });
+});
+
+/* Монтаж: источники, галерея, контекстное меню, экземпляры */
+document.querySelectorAll('[data-folder]').forEach(function(s){
+  s.addEventListener('click', function(){
+    document.querySelectorAll('[data-folder]').forEach(function(x){ x.classList.remove('sel'); });
+    s.classList.add('sel');
+  });
+  s.addEventListener('dblclick', function(){ document.getElementById('galleryTitle').textContent = s.dataset.folder; });
+});
+var selCount = document.getElementById('selCount');
+function recount(){
+  var n = document.querySelectorAll('#montGallery .gcard.sel').length;
+  selCount.textContent = 'Выбрано: ' + n;
+}
+document.querySelectorAll('#montGallery .gcard').forEach(function(c){
+  c.addEventListener('click', function(){ c.classList.toggle('sel'); recount(); });
+  c.addEventListener('contextmenu', function(e){
+    e.preventDefault();
+    var menu = document.getElementById('ctxMenu');
+    var host = menu.parentElement.getBoundingClientRect();
+    menu.style.left = Math.min(e.clientX - host.left, host.width - 245) + 'px';
+    menu.style.top = (e.clientY - host.top + 4) + 'px';
+    menu.style.display = 'block';
+  });
+});
+document.getElementById('addToPlanBtn').addEventListener('click', function(){
+  var n = document.querySelectorAll('#montGallery .gcard.sel').length;
+  setBottom('<b>Монтаж (демо-действие макета):</b> <span class="sub">выбрано сцен: ' + n + '; добавление выполняется явной кнопкой в порядке галереи</span>');
+});
+document.querySelectorAll('#ctxMenu button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.getElementById('ctxMenu').style.display = 'none';
+    setBottom('<b>Контекстное меню (демо):</b> <span class="sub">' + b.dataset.ctx + '</span>');
+    if (b.dataset.ctx.indexOf('Semantic') > 0) showScreen('semantic');
+    if (b.dataset.ctx.indexOf('анализе') > 0) showScreen('analysis');
+    if (b.dataset.ctx.indexOf('проекте') > 0) showScreen('project');
+  });
+});
+document.addEventListener('click', function(e){
+  var menu = document.getElementById('ctxMenu');
+  if (menu && !menu.contains(e.target)) menu.style.display = 'none';
+});
+document.querySelectorAll('.inst').forEach(function(inst){
+  inst.addEventListener('click', function(){
+    document.querySelectorAll('.inst').forEach(function(x){ x.classList.remove('sel'); });
+    inst.classList.add('sel');
+    document.getElementById('propTitle').textContent = inst.dataset.title;
+    document.getElementById('propSrc').textContent = inst.dataset.src;
+    document.getElementById('propNote').value = inst.dataset.note || '';
+    document.getElementById('propLabel').innerHTML = '<span class="ldot" style="background:' +
+      (inst.dataset.label === 'зелёная' ? 'var(--green)' : inst.dataset.label === 'жёлтая' ? 'var(--amber)' : inst.dataset.label === 'синяя' ? 'var(--blue)' : 'var(--muted)') + '"></span>' + inst.dataset.label;
+  });
+});
+
+/* Экспорт: демо-кнопка передачи */
+document.getElementById('transferBtn').addEventListener('click', function(){
+  setBottom('<b>Экспорт (демо-действие макета):</b> <span class="sub">передача режима «один проект редактора» заблокирована до решения по HDV_1218.MP4 либо выбора offline media</span>');
+});
+
+/* Настройки: группы */
+document.querySelectorAll('[data-sgroup]').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('[data-sgroup]').forEach(function(x){ x.classList.remove('sel'); });
+    b.classList.add('sel');
+    document.querySelectorAll('.sgroup').forEach(function(g){ g.classList.toggle('active', g.dataset.group === b.dataset.sgroup); });
+  });
+});
+document.querySelectorAll('.switch').forEach(function(s){ s.addEventListener('click', function(){ s.classList.toggle('on'); }); });
+
+/* демо-кнопки воспроизведения: только визуальное переключение, без медиа */
+document.querySelectorAll('[data-play]').forEach(function(b){
+  b.addEventListener('click', function(){ b.textContent = b.textContent === '▶' ? '❚❚' : '▶'; });
+});
+document.getElementById('bbStop').addEventListener('click', function(){
+  setBottom('<b>Операция остановлена пользователем (демо):</b> <span class="sub">Vision-анализ HDV_0848.MP4</span>');
+});
+
+/* начальный экран по хэшу: #analysis-b, #semantic, #montage, #export, #settings */
+var h = (location.hash || '').slice(1);
+if (h === 'analysis' || h === 'analysis-a') { showScreen('analysis'); showVariant('A'); }
+else if (h === 'analysis-b') { showScreen('analysis'); showVariant('B'); }
+else if (h === 'semantic' || h === 'montage' || h === 'export' || h === 'settings' || h === 'project') { showScreen(h); }
+</script>
+</body>
+</html>
